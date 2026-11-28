@@ -4,8 +4,8 @@
 // ничего не пишется в браузер, человек анонимен и не склеивается между визитами, записей сессий нет. Видео, точки тела и ответы о ребёнке наружу не уходят:
 // в события идут только имя шага, номер вопроса, ключ упражнения, сумма и валюта.
 
-import { CONFIG } from './config.js?v=2d68ee4-mx0m15ly';
-import { T } from './i18n/index.js?v=2d68ee4-mx0m15ly';
+import { CONFIG } from './config.js?v=333a41b-mx0r75s5';
+import { T } from './i18n/index.js?v=333a41b-mx0r75s5';
 
 const KEY = 'sporttest.consent';
 let consent = null;
@@ -17,8 +17,8 @@ export const consentRegion = (() => {
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
     if (!tz) return true;
     if (tz.startsWith('Europe/')) return true;
-    if (['Atlantic/Reykjavik', 'Atlantic/Canary', 'Atlantic/Madeira', 'Atlantic/Azores', 'Atlantic/Faroe', 'Arctic/Longyearbyen'].includes(tz)) return true;
-    return T.meta.lang === 'de';
+    if (['Atlantic/Reykjavik', 'Atlantic/Canary', 'Atlantic/Madeira', 'Atlantic/Azores', 'Atlantic/Faroe', 'Arctic/Longyearbyen', 'Asia/Nicosia', 'Asia/Famagusta'].includes(tz)) return true;
+    return ['de', 'fr'].includes(T.meta.lang);
   } catch { return true; }
 })();
 if (!consent && !consentRegion) consent = 'all';
@@ -37,6 +37,8 @@ function loadPixel(id) {
   /* eslint-disable */
   !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
   /* eslint-enable */
+  // Автосбор выключен: иначе пиксель сам отправляет тексты нажатых кнопок (ответы анкеты) и данные полей формы.
+  window.fbq('set', 'autoConfig', false, id);
   window.fbq('init', id);
   window.fbq('track', 'PageView');
 }
@@ -66,7 +68,7 @@ function loadPosthog(key, host, full) {
     session_recording: { maskAllInputs: true, blockClass: 'ph-no-capture', blockSelector: 'video, canvas, .stage', maskCapturedNetworkRequestFn: (r) => ({ ...r, name: stripUrl(r.name) }) },
   } : {
     // Без согласия: без cookie и localStorage, без записей сессий (нужен «Cookieless server hash mode» в настройках проекта PostHog)
-    ...base, cookieless_mode: 'always', persistence: 'memory', disable_session_recording: true,
+    ...base, enable_heatmaps: false, cookieless_mode: 'always', persistence: 'memory', disable_session_recording: true,
   });
   window.posthog.register({ app: 'sport-test', lang: T.meta.lang, consent: full ? 'all' : (consent || 'none') });
 }
@@ -96,7 +98,8 @@ try {
     const ad = { ts: Date.now() };
     for (const k of ['fbclid', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term']) if (q.get(k)) ad[k] = q.get(k).slice(0, 200);
     try { sessionStorage.setItem(AD, JSON.stringify(ad)); } catch { /* нет */ }
-    try { localStorage.setItem(AD, JSON.stringify(ad)); } catch { /* нет */ }
+    // В регионах с баннером метки рекламы до согласия живут только в рамках вкладки
+    if (!consentRegion || consent === 'all') { try { localStorage.setItem(AD, JSON.stringify(ad)); } catch { /* нет */ } }
   }
 } catch { /* нет доступа */ }
 const cookie = (n) => { try { const m = document.cookie.match(new RegExp('(?:^|; )' + n + '=([^;]*)')); return m ? decodeURIComponent(m[1]) : ''; } catch { return ''; } };
