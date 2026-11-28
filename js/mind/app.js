@@ -4,13 +4,13 @@
 // Имя ребёнка никуда не отправляется: оно остаётся в localStorage и подставляется в текст на устройстве.
 // События аналитики идут с префиксом mind_ (воронка теста спорта не смешивается), см. analytics.js.
 
-import { CONFIG } from '../config.js?v=7a4e716-mx078zpq';
-import { payment, newOrderId, loadPaddle } from '../payment.js?v=7a4e716-mx078zpq';
-import { track as trackRaw, state as visitor } from '../store.js?v=7a4e716-mx078zpq';
-import { initConsent, sendLead, screenView } from '../analytics.js?v=7a4e716-mx078zpq';
-import * as subapi from '../subapi.js?v=7a4e716-mx078zpq';
-import { UI } from './texts.js?v=7a4e716-mx078zpq';
-import { score, dailyPlan, dayNumber, streak } from './scoring.js?v=7a4e716-mx078zpq';
+import { CONFIG } from '../config.js?v=79e9bda-mx0ku0rq';
+import { payment, newOrderId, loadPaddle } from '../payment.js?v=79e9bda-mx0ku0rq';
+import { track as trackRaw, state as visitor } from '../store.js?v=79e9bda-mx0ku0rq';
+import { initConsent, sendLead, screenView } from '../analytics.js?v=79e9bda-mx0ku0rq';
+import * as subapi from '../subapi.js?v=79e9bda-mx0ku0rq';
+import { UI } from './texts.js?v=79e9bda-mx0ku0rq';
+import { score, dailyPlan, dayNumber, streak } from './scoring.js?v=79e9bda-mx0ku0rq';
 
 const app = document.getElementById('app');
 const params = new URLSearchParams(location.search);
@@ -33,7 +33,7 @@ function pickLang() {
 }
 const LANG = pickLang();
 const T = UI[LANG];
-const loadData = () => (LANG === 'de' ? import('./data-de.js?v=7a4e716-mx078zpq') : LANG === 'fr' ? import('./data-fr.js?v=7a4e716-mx078zpq') : LANG === 'ru' ? import('./data-ru.js?v=7a4e716-mx078zpq') : import('./data-en.js?v=7a4e716-mx078zpq')).then((m) => m.default);
+const loadData = () => (LANG === 'de' ? import('./data-de.js?v=79e9bda-mx0ku0rq') : LANG === 'fr' ? import('./data-fr.js?v=79e9bda-mx0ku0rq') : LANG === 'ru' ? import('./data-ru.js?v=79e9bda-mx0ku0rq') : import('./data-en.js?v=79e9bda-mx0ku0rq')).then((m) => m.default);
 let D = null;
 
 // --- Валюта и цены: en → USD, de и fr → EUR. Проверка: ?cur=USD|EUR ---
@@ -55,7 +55,8 @@ const fresh = () => ({ step: 'landing', i: 0, intro: {}, name: '', answers: {}, 
 let st = fresh();
 try { const v = JSON.parse(localStorage.getItem(KEY) || 'null'); if (v && typeof v === 'object') st = { ...fresh(), ...v }; } catch { /* нет доступа */ }
 const set = (patch) => { Object.assign(st, patch); try { localStorage.setItem(KEY, JSON.stringify(st)); } catch { /* нет доступа */ } if (patch.step) screenView('mind', patch.step, LANG); return st; };
-const track = (name, props = {}) => trackRaw(`mind_${name}`, { app: 'mind', lang: LANG, ...props });
+// У подписчика каждое событие несёт номер дня подписки: по нему видно удержание по дням и день отмены
+const track = (name, props = {}) => trackRaw(`mind_${name}`, { app: 'mind', lang: LANG, ...(st && st.sub && st.sub.startedAt ? { day: dayNumber(st.sub.startedAt) } : {}), ...props });
 
 // --- Экран ---
 let timer = 0;
@@ -64,6 +65,7 @@ let onBack = null;
 window.addEventListener('popstate', () => { if (onBack) onBack(); });
 // Картинка задания не загрузилась: остаётся плашка с эмодзи
 document.addEventListener('error', (e) => { const el = e.target; if (el && el.matches && el.matches('.dart img')) { el.parentNode.classList.remove('pic'); el.remove(); } }, true);
+const AGE_ART = { 'artist-7': { age: '3-5', en: 'Clay animal', de: 'Knet-Tier', fr: 'Un animal en pâte à modeler', ru: 'Зверь из пластилина' }, 'inventor-5': { age: '3-5' } };
 function screen(html, handlers = {}) {
   clearInterval(timer);
   onBack = null;
@@ -147,7 +149,7 @@ function finish() {
   const result = score(st.answers, st.sliders);
   set({ result, step: 'result' });
   track('quiz_done');
-  sendLead(visitor.sid + '-m'); // «анкета завершена» для обучения рекламы; отдельный ключ, чтобы не склеиваться с тестом спорта
+  sendLead(visitor.sid + '-m', 'mind_quiz_complete'); // «анкета завершена» для обучения рекламы; отдельный ключ, чтобы не склеиваться с тестом спорта
   screen(`<div class="center calc"><div class="spinner"></div><h2>${esc(T.calc)}</h2></div>`);
   setTimeout(result_, 1800);
 }
@@ -191,23 +193,23 @@ function result_(note = '') {
   const P = T.pay, on = discountOn(), first = firstPrice(), d = offerDeadline();
   const renewAt = Date.now() + SUB.periodDays * DAY;
   screen(`${typeCard(r)}
-    <h2 class="sec-title">${esc(T.result.top)}</h2>
-    <div class="mbars ph-no-capture">${r.order.slice(0, 3).map((k) => bar(k, r.percent[k])).join('')}${r.order.slice(3).map((k) => bar(k, 0, true)).join('')}</div>
     <p class="lead ph-no-capture">${esc(fill(D.report[r.primary].about))}</p>
+    <h2 class="sec-title">${esc(T.result.top)}</h2>
+    <div class="mbars ph-no-capture">${r.order.slice(0, 3).map((k) => bar(k, r.percent[k])).join('')}</div>
+    <div class="type-chips locked-chips ph-no-capture">${r.order.slice(3).map((k) => `<span>🔒 ${esc(typeName(k))}</span>`).join('')}</div>
     <div class="paywall" id="paywall"><h2>${esc(P.title)}</h2>${note ? `<p class="err">${esc(note)}</p>` : ''}
-    <h3>${esc(T.result.lockedTitle)}</h3><ul class="points checks-list">${T.result.locked.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+    <ul class="points checks-list">${T.result.locked.filter((_, i) => [0, 1, 4, 5].includes(i)).map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
     <div class="price-card${on ? '' : ' no-disc'}">${on ? `<span class="disc">${esc(P.discount(pct()))}</span><div class="timer" data-el="offer-timer">${esc(P.timer(mmss(d - Date.now())))}</div>` : `<div class="timer over">${esc(P.timerOver)}</div>`}
-      <div class="pc-row"><div><b>${esc(P.firstLabel(SUB.periodDays))}</b><small>${esc(P.perDay(money(Math.round((first / SUB.periodDays) * 100) / 100), on ? money(Math.round((PRICE.regular / SUB.periodDays) * 100) / 100) : ''))}</small></div>
+      <div class="pc-row"><div><b>${esc(P.firstLabel(SUB.periodDays))}</b></div>
       <div class="pc-price">${on ? `<s>${esc(money(PRICE.regular))}</s>` : ''}<b>${esc(money(first))}</b></div></div>
       <p class="renew">${esc(P.renew(money(PRICE.regular), SUB.periodDays, fmtDate(renewAt)))}</p>
       <label class="email-field"><span class="small">${esc(P.emailLabel)}</span><input class="field" type="email" inputmode="email" autocomplete="email" data-el="email" value="${esc(st.email || '')}" maxlength="120" placeholder="${esc(P.emailPh)}"></label>
       <p class="fine consent-line">${esc(P.fine(money(first), money(PRICE.regular), SUB.periodDays))}${needWithdrawal() ? ' ' + esc(P.instant) : ''}</p>
       <button class="btn" data-act="pay">${esc(P.cta(money(first)))}</button>
       <p class="trust small center">🔒 ${esc(P.trust)}</p></div>
-    <h3>${esc(P.inside)}</h3><ul class="points checks-list">${P.items.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
     <p class="fine">${esc(D.disclaimer)}</p>
     ${legalLinks()}</div>
-    <button class="btn line" data-act="share">${esc(T.result.share)}</button>
+    <button class="link center" data-act="share">${esc(T.result.share)}</button>
     <button class="link center" data-act="restore">${esc(P.restore)}</button>
     <button class="link center" data-act="again">${esc(T.result.again)}</button>`, {
     pay: (btn) => {
@@ -218,10 +220,10 @@ function result_(note = '') {
       btn.disabled = true; setTimeout(() => { btn.disabled = false; }, 4000); // двойное нажатие не создаёт два заказа
       const orderId = newOrderId(visitor.sid);
       const amount = firstPrice();
-      set({ email, orderId, payAmount: amount, waiver: needWithdrawal() }); // сумма фиксируется в момент нажатия: таймер может истечь, пока открыто окно оплаты
+      set({ email, orderId, orderAt: Date.now(), payAmount: amount, waiver: needWithdrawal() }); // сумма фиксируется в момент нажатия: таймер может истечь, пока открыто окно оплаты
       track('pay_click', { provider: payment.name, amount, discount: amount < PRICE.regular, plan: 'sub', currency: CUR });
       const ret = new URL(location.href); ret.search = ''; ret.hash = '';
-      Promise.resolve(payment.startCheckout({ orderId, amount, currency: CUR, lang: LANG, email, discount: amount < PRICE.regular, description: T.title, returnUrl: ret.toString() }))
+      Promise.resolve(payment.startCheckout({ orderId, amount, currency: CUR, lang: LANG, email, discount: amount < PRICE.regular, description: T.title, returnUrl: ret.toString(), product: 'mind', regular: PRICE.regular }))
         .catch(() => { track('pay_error', { provider: payment.name }); toast(P.payError); });
     },
     share: () => share(r),
@@ -246,7 +248,8 @@ function result_(note = '') {
   if (!st.shown) { track('result_shown'); track('paywall_shown', { amount: first, currency: CUR }); set({ shown: true }); }
 }
 function retake() {
-  const keep = { sub: st.sub, subToken: st.subToken, email: st.email, orderId: st.orderId, payAmount: st.payAmount, done: st.done, doneFor: st.doneFor };
+  const keep = { sub: st.sub, subToken: st.subToken, email: st.email, orderId: st.orderId, payAmount: st.payAmount, done: st.done, doneFor: st.doneFor,
+    ...(subActive() ? { result: st.result, intro: st.intro, reportShown: st.reportShown } : {}) }; // у подписчика старый отчёт живёт, пока новый тест не пройден до конца
   st = fresh(); set(keep); track('restart'); set({ step: 'quiz', i: 0 }); quiz();
 }
 function share(r) {
@@ -263,9 +266,9 @@ function restore() {
     back: () => route(),
     send: async (b) => {
       const email = app.querySelector('[data-el=email]').value.trim();
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { toast(T.pay.emailBad); return; }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { toast(T.pay.emailPlain); return; }
       b.disabled = true;
-      try { await subapi.restore(email, LANG); } catch { /* ответ одинаковый: по нему нельзя узнать, есть ли подписка */ }
+      try { await subapi.restore(email, LANG); } catch { b.disabled = false; toast(T.sub.error); return; } // сеть не ответила: не обещаем письмо
       track('sub_restore_asked'); toast(T.pay.restoreSent); route();
     },
   });
@@ -285,7 +288,7 @@ function activateServer() {
 }
 function startSub(orderId) {
   const now = Date.now(), first = st.payAmount ?? firstPrice(), test = !!payment.isTest;
-  set({ orderId, pending: null, sub: { status: 'active', startedAt: now, paidUntil: now + SUB.periodDays * DAY, orderId, test }, shown: false });
+  set({ orderId, pending: null, subToken: null, sub: { status: 'active', startedAt: now, paidUntil: now + SUB.periodDays * DAY, orderId, test }, shown: false });
   track('paid', { provider: payment.name, amount: first, currency: CUR, plan: 'sub', test, order: orderId });
   activateServer();
 }
@@ -296,10 +299,11 @@ function claim(orderId) {
     <div class="grow"></div><button class="btn" data-act="send">${esc(T.pay.claimSend)}</button><button class="link center" data-act="skip">${esc(T.common.skip)}</button>`, {
     send: async (b) => {
       const email = app.querySelector('[data-el=email]').value.trim();
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { toast(T.pay.emailBad); return; }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { toast(T.pay.emailPlain); return; }
       b.disabled = true;
       const paid = await payment.verify(orderId, 5);
       if (paid) { set({ email, orderId, payAmount: null }); if (await activateServer()) { track('paid_claimed'); return report(); } }
+      set({ orderId: null, orderAt: 0 }); // чужой или неподтверждённый заказ не остаётся за этим устройством
       b.disabled = false; toast(T.pay.claimFail);
     },
     skip: () => route(),
@@ -323,18 +327,19 @@ function report() {
   set({ step: 'report' });
   const R = T.report, x = D.report[r.primary], age = st.intro.age || '6-8';
   const sec = (title, body) => `<h2 class="sec-title">${esc(title)}</h2>${body}`;
+  const fold = (title, body) => `<details class="fold"><summary>${esc(title)}</summary>${body}</details>`; // длинные разделы свёрнуты, чтобы отчёт читался за минуту
   const x2 = D.report[r.secondary];
-  screen(`<span class="badge">${esc(R.badge)}</span><div class="ph-no-capture">${typeCard(r)}
+  screen(`<span class="badge">${esc(R.badge)}</span><div class="ph-no-capture rep-body">${typeCard(r)}
     <p class="lead">${esc(fill(x.about))}</p>
     <div class="box daily-cta"><b>${esc(R.daily)}</b><span class="small muted">${esc(R.dailyLead)}</span><button class="btn" data-act="daily">${esc(R.dailyCta)}</button></div>
     ${sec(R.scales, `<div class="mbars">${r.order.map((k) => bar(k, r.percent[k])).join('')}</div>`)}
     ${sec(R.hooks, `<p>${esc(x.hooks)}</p>`)}
     ${sec(R.strengths, `<ul class="points">${x.strengths.map((s) => `<li>${esc(s)}</li>`).join('')}</ul>`)}
     ${sec(R.grow, `<p>${esc(x.grow)}</p>`)}
-    ${sec(R.say, `<div class="says">${x.say.map((s) => `<p>${esc(s)}</p>`).join('')}</div>`)}
-    ${sec(R.acts(age), `<p>${esc(x.ages[age])}</p>`)}
-    ${sec(R.plan, `<ol class="plan">${x.plan.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>`)}
-    ${x2 ? sec(`${ICON[r.secondary]} ${typeName(r.secondary)}`, `<p>${esc(fill(x2.about))}</p><ul class="points">${x2.strengths.map((s) => `<li>${esc(s)}</li>`).join('')}</ul><p>${esc(x2.ages[age])}</p>`) : ''}</div>
+    ${sec(R.say, `<div class="says">${((x.sayAge || {})[age] || x.say).map((s) => `<p>${esc(s)}</p>`).join('')}</div>`)}
+    ${sec(R.acts(age), `<p>${esc(x.ages[age].charAt(0).toUpperCase() + x.ages[age].slice(1))}</p>`)}
+    <details class="fold"><summary>${esc(R.plan)}</summary><ol class="plan">${((x.planAge || {})[age] || x.plan).map((s) => `<li>${esc(s)}</li>`).join('')}</ol></details>
+    ${x2 ? fold(`${ICON[r.secondary]} ${typeName(r.secondary)}`, `<p>${esc(fill(x2.about))}</p><ul class="points">${x2.strengths.map((s) => `<li>${esc(s)}</li>`).join('')}</ul><p><b>${esc(R.acts(age))}:</b> ${esc(x2.ages[age])}</p>`) : ''}</div>
     <div class="box duo-cta"><b>${esc(R.duo)}</b><span class="small muted">${esc(R.duoLead)}</span><a class="btn line" href="duo.html">${esc(R.duoCta)}</a></div>
     ${CONFIG.appAccess === 'soon' ? `<p class="box small">${esc(R.appsSoon)}</p>` : ''}
     <p class="fine">${esc(D.disclaimer)}</p>
@@ -344,7 +349,7 @@ function report() {
     <button class="link center" data-act="again">${esc(T.result.again)}</button>
     ${legalLinks()}`, {
     daily: () => daily(),
-    manage: () => manage(),
+    manage: () => { track('sub_manage_open'); manage(); },
     share: () => share(r),
     again: () => retake(),
   });
@@ -352,7 +357,7 @@ function report() {
 }
 
 // --- Задание дня ---
-function daily(showDay = 0) {
+function daily(showDay = 0, quiet = false) {
   if (!subActive() || !st.result) return route();
   set({ step: 'daily' });
   // Отметки «сделано» относятся к одной подписке: у новой подписки отсчёт дней начинается заново
@@ -362,29 +367,34 @@ function daily(showDay = 0) {
   const day = showDay && showDay <= today ? showDay : today;
   const card = D.cards.find((c) => c.id === plan[(day - 1) % plan.length]);
   const age = st.intro.age || '6-8';
+  // У двух заданий вариант для 3–5 лет другой по сути: своя картинка и название
+  const pic = AGE_ART[card.id] && AGE_ART[card.id].age === age ? `${card.id}-${age}` : card.id;
+  const cardTitle = AGE_ART[card.id] && AGE_ART[card.id].age === age && AGE_ART[card.id][LANG] ? AGE_ART[card.id][LANG] : card.title;
   const doneDays = Object.keys(st.done).map(Number);
   const isDone = !!st.done[day];
   const earlier = [];
   for (let n = today; n >= Math.max(1, today - 6); n--) if (n !== day) earlier.push(n);
   screen(`<div class="qhead"><button class="back" data-act="back" aria-label="${esc(T.daily.back)}">←</button><b>${esc(T.report.daily)}</b></div>
     <div class="dcard"><div class="row"><span class="tag">${esc(T.daily.title(day))}</span><span class="tag-ok">${esc(T.daily.forAge(age))}</span></div>
-      ${card.art ? `<div class="dart pic s-${card.scale}" aria-hidden="true"><img src="img/mind/cards/${esc(card.id)}.webp" alt="" width="800" height="447" decoding="async">${[...new Intl.Segmenter().segment(card.art)].map((x) => `<span>${x.segment}</span>`).join('')}</div>` : ''}
-      <h1 class="qtitle">${esc(card.title)}</h1>
+      ${card.art ? `<div class="dart pic s-${card.scale}" aria-hidden="true"><img src="img/mind/cards/${esc(pic)}.webp" alt="" width="800" height="447" decoding="async">${[...new Intl.Segmenter().segment(card.art)].map((x) => `<span>${x.segment}</span>`).join('')}</div>` : ''}
+      <h1 class="qtitle">${esc(cardTitle)}</h1>
       ${card.steps && card.steps[age] ? `${card.need && card.need[age] ? `<p class="need"><b>${esc(T.daily.need)}</b> ${esc(card.need[age])}</p>` : ''}
         <ol class="dsteps">${card.steps[age].map((s) => `<li>${esc(s)}</li>`).join('')}</ol>
         ${card.why ? `<p class="dnote"><b>${esc(T.daily.why)}</b> ${esc(card.why)}</p>` : ''}${card.tip ? `<p class="dnote tip"><b>${esc(T.daily.tip)}</b> ${esc(card.tip)}</p>` : ''}`
       : `<p class="task">${esc((card.task || {})[age] || '')}</p>`}
       <p class="small muted">${esc(D.safety)}</p></div>
-    ${isDone ? `<p class="box center"><b>✓ ${esc(T.daily.doneMsg)}</b></p>` : `<button class="btn" data-act="done">${esc(T.daily.done)}</button>`}
-    <div class="row stats"><span>🔥 ${esc(T.daily.streak(streak(doneDays, today)))}</span><span>${esc(T.daily.total(doneDays.length))}</span></div>
+    ${isDone ? `<p class="box center" id="done-box"><b>✓ ${esc(day === today ? T.daily.doneMsg : T.daily.doneOld)}</b></p>` : `<button class="btn" data-act="done">${esc(T.daily.done)}</button>`}
+    ${day !== today ? `<button class="btn line" data-act="today">${esc(T.daily.today)}</button>` : ''}
+    ${doneDays.length ? `<div class="row stats"><span>🔥 ${esc(T.daily.streak(streak(doneDays, today)))}</span><span>${esc(T.daily.total(doneDays.length))}</span></div>` : ''}
     ${today > plan.length ? `<p class="small muted">${esc(T.daily.finished)}</p>` : ''}
     ${earlier.length ? `<h2 class="sec-title">${esc(T.daily.earlier)}</h2><div class="days">${earlier.map((n) => { const c = D.cards.find((y) => y.id === plan[(n - 1) % plan.length]); return `<button class="day" data-act="open" data-n="${n}"><span>${esc(T.daily.title(n))}</span><b>${esc(c.title)}</b><em>${st.done[n] ? '✓' : esc(T.daily.missed)}</em></button>`; }).join('')}</div>` : ''}
     <div class="grow"></div><button class="btn ghost" data-act="back">${esc(T.daily.back)}</button>`, {
     back: () => report(),
-    done: () => { set({ done: { ...st.done, [day]: card.id } }); track('daily_done', { n: day, key: card.id }); daily(day); },
+    done: () => { set({ done: { ...st.done, [day]: card.id } }); track('daily_done', { n: day, key: card.id, age, streak: streak([...doneDays, day], today) }); daily(day, true); const box = document.getElementById('done-box'); if (box) box.scrollIntoView({ block: 'center' }); },
     open: (b) => daily(Number(b.dataset.n)),
+    today: () => daily(),
   });
-  track('daily_open', { n: day, key: card.id });
+  if (!quiet) track('daily_open', { n: day, key: card.id, age, src: day === today ? 'today' : 'earlier', done: isDone });
 }
 
 // --- Моя подписка ---
@@ -408,7 +418,7 @@ function manage(confirm = false) {
     ${sub.status === 'active' ? (confirm ? `<p><b>${esc(S.cancelAsk)}</b></p><button class="btn" data-act="yes">${esc(S.cancelYes)}</button><button class="btn ghost" data-act="no">${esc(S.cancelNo)}</button>`
       : `<button class="btn line" data-act="cancel">${esc(S.cancel)}</button>`) : `<button class="btn" data-act="resume">${esc(S.resume)}</button>`}`, {
     back: () => report(),
-    cancel: () => manage(true),
+    cancel: () => { track('sub_cancel_ask'); manage(true); },
     no: () => manage(),
     yes: async () => { if (await change('cancel')) { track('sub_cancelled', { test: !!sub.test }); toast(S.cancelDone); manage(); } },
     resume: async () => { if (await change('resume')) { track('sub_resumed'); toast(S.resumeDone); manage(); } },
@@ -425,7 +435,7 @@ function cancelForm() {
     back: () => route(),
     send: async (b) => {
       const email = app.querySelector('[data-el=email]').value.trim();
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { toast(T.pay.emailBad); return; }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { toast(T.pay.emailPlain); return; }
       b.disabled = true;
       try { await subapi.cancelReq(email, LANG); } catch { b.disabled = false; toast(S.error); return; }
       track('sub_cancel_form');
@@ -446,6 +456,7 @@ function localizeConsent() {
   const el = document.querySelector('.consent');
   if (!el || !T.consent) return;
   const a = el.querySelector('a'), p = el.querySelector('p'), bs = el.querySelectorAll('button');
+  if (a) a.href = LEGAL.privacy; // на своём домене общих privacy-страниц нет
   if (p && a) { p.firstChild.textContent = T.consent.text + ' '; a.textContent = T.consent.more; }
   if (bs[0]) bs[0].textContent = T.consent.decline;
   if (bs[1]) bs[1].textContent = T.consent.accept;
@@ -465,7 +476,6 @@ async function boot() {
   // Ссылка доступа из письма (?sub=…): подписка и ответы приезжают с сервера, на любом устройстве
   if (params.get('sub') && subapi.subOn()) {
     const token = params.get('sub');
-    cleanUrl();
     try {
       const s = (await subapi.status(token)).sub;
       const patch = { subToken: token, sub: subapi.fromServer(s) };
@@ -473,13 +483,13 @@ async function boot() {
         Object.assign(patch, { intro: s.quiz.intro || {}, answers: s.quiz.answers, sliders: s.quiz.sliders || {}, goal: s.quiz.goal || null });
         patch.result = score(patch.answers, patch.sliders);
       }
-      set(patch); track('sub_restored');
+      set(patch); cleanUrl(); track('sub_restored');
       return report();
-    } catch { return route(); }
+    } catch { cleanUrl(); route(); toast(T.sub.error); return; }
   }
   // Статус подписки с сервера (отмена на другом устройстве или из письма)
   // Ждём ответ до 4 секунд: иначе продлившийся подписчик увидел бы экран продажи по устаревшей локальной дате.
-  if (st.subToken && subapi.subOn()) await Promise.race([subapi.status(st.subToken).then((r) => set({ sub: { ...st.sub, ...subapi.fromServer(r.sub) } })).catch(() => {}), new Promise((res) => setTimeout(res, 4000))]);
+  if (st.subToken && subapi.subOn()) await Promise.race([subapi.status(st.subToken).then((r) => { set({ sub: { ...st.sub, ...subapi.fromServer(r.sub) } }); if (subActive() && st.step === 'result' && app.querySelector('#paywall')) report(); }).catch(() => {}), new Promise((res) => setTimeout(res, 4000))]);
   // Активация на сервере не прошла в прошлый раз (сеть): повторяем
   if (st.sub && !st.subToken && !st.sub.test) activateServer();
   // Ссылка оплаты из Paddle (?_ptxn=…): Paddle.js сам откроет окно оплаты
@@ -498,7 +508,12 @@ async function boot() {
   if (st.pending) {
     screen(`<div class="center calc"><div class="spinner"></div><h2>${esc(T.pay.checking)}</h2></div>`);
     if (await payment.verify(st.pending, back ? 15 : 2)) { startSub(st.pending); return report(); }
-    if (back) { track('pay_unconfirmed', { provider: payment.name }); return st.result ? result_(T.pay.pending) : landing(); }
+    if (back) track('pay_unconfirmed', { provider: payment.name });
+    if (back || st.result) return st.result ? result_(T.pay.pending) : landing(); // и после перезагрузки во время проверки предупреждаем не платить второй раз
+  } else if (st.orderId && !subActive() && Date.now() - (st.orderAt || 0) < 2 * DAY) {
+    // Оплата могла пройти, а возврата на сайт не было (закрыли вкладку или браузер соцсети): тихо проверяем последний заказ
+    const oid = st.orderId;
+    Promise.resolve(payment.verify(oid, 1)).then((ok) => { if (ok && !subActive() && st.orderId === oid) { startSub(oid); report(); } }).catch(() => {});
   }
   if (params.get('cancel')) { cleanUrl(); return cancelForm(); }
   track('open', { ref: document.referrer ? new URL(document.referrer).hostname : '', utm: params.get('utm_source') || '' });
