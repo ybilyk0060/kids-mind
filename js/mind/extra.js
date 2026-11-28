@@ -44,6 +44,7 @@ export const X = {
     stickyLabel: 'Full report',
     stickyBtn: 'Open',
     alsoFrom: (t) => `From the ${t} side`,
+    praise: (n) => `Wow, a rare mix is already showing: your child’s profile is 1 of 56 possible combinations, under 2% of all profiles in this test. ${n} questions left to see what makes them stand out.`,
   },
   de: {
     levels: ['Führend', 'Stark', 'Vorhanden', 'Noch leise'],
@@ -87,6 +88,7 @@ export const X = {
     stickyLabel: 'Vollständiger Bericht',
     stickyBtn: 'Öffnen',
     alsoFrom: (t) => `Von der Seite „${t}“`,
+    praise: (n) => `Wow, schon jetzt zeigt sich eine seltene Mischung: Das Profil Ihres Kindes ist 1 von 56 möglichen Kombinationen, weniger als 2 % aller Profile in diesem Test. Noch ${n} Fragen, dann sehen Sie, was Ihr Kind besonders macht.`,
   },
   fr: {
     levels: ['Dominant', 'Fort', 'Présent', 'Discret pour l’instant'],
@@ -130,6 +132,7 @@ export const X = {
     stickyLabel: 'Rapport complet',
     stickyBtn: 'Ouvrir',
     alsoFrom: (t) => `Côté «${N}${t}${N}»`,
+    praise: (n) => `Waouh, un mélange rare apparaît déjà${N}: le profil de votre enfant est 1 combinaison sur 56 possibles, soit moins de 2${N}% des profils de ce test. Encore ${n} questions pour voir ce qui le rend unique.`,
   },
   ru: {
     levels: ['Ведущая', 'Сильная', 'Заметная', 'Пока тихая'],
@@ -173,5 +176,6 @@ export const X = {
     stickyLabel: 'Полный отчёт',
     stickyBtn: 'Открыть',
     alsoFrom: (t) => `Со стороны типа «${t}»`,
+    praise: (n) => `Ого, уже видно редкое сочетание: профиль вашего ребёнка это 1 из 56 возможных комбинаций, меньше 2% всех профилей в этом тесте. Осталось вопросов: ${n}, и вы увидите, чем ваш ребёнок выделяется.`,
   },
 };
