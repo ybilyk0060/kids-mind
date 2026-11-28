@@ -4,14 +4,14 @@
 // Имя ребёнка никуда не отправляется: оно остаётся в localStorage и подставляется в текст на устройстве.
 // События аналитики идут с префиксом mind_ (воронка теста спорта не смешивается), см. analytics.js.
 
-import { CONFIG } from '../config.js?v=ee02724-mx0tw6rn';
-import { payment, newOrderId, loadPaddle } from '../payment.js?v=ee02724-mx0tw6rn';
-import { track as trackRaw, state as visitor } from '../store.js?v=ee02724-mx0tw6rn';
-import { initConsent, sendLead, screenView } from '../analytics.js?v=ee02724-mx0tw6rn';
-import * as subapi from '../subapi.js?v=ee02724-mx0tw6rn';
-import { UI } from './texts.js?v=ee02724-mx0tw6rn';
-import { score, dailyPlan, dayNumber, streak } from './scoring.js?v=ee02724-mx0tw6rn';
-import { X } from './extra.js?v=ee02724-mx0tw6rn';
+import { CONFIG } from '../config.js?v=d1f0519-mx0unwup';
+import { payment, newOrderId, loadPaddle } from '../payment.js?v=d1f0519-mx0unwup';
+import { track as trackRaw, state as visitor } from '../store.js?v=d1f0519-mx0unwup';
+import { initConsent, sendLead, screenView } from '../analytics.js?v=d1f0519-mx0unwup';
+import * as subapi from '../subapi.js?v=d1f0519-mx0unwup';
+import { UI } from './texts.js?v=d1f0519-mx0unwup';
+import { score, dailyPlan, dayNumber, streak } from './scoring.js?v=d1f0519-mx0unwup';
+import { X } from './extra.js?v=d1f0519-mx0unwup';
 
 const app = document.getElementById('app');
 const params = new URLSearchParams(location.search);
@@ -35,7 +35,7 @@ function pickLang() {
 const LANG = pickLang();
 const T = UI[LANG];
 const XT = X[LANG];
-const loadData = () => (LANG === 'de' ? import('./data-de.js?v=ee02724-mx0tw6rn') : LANG === 'fr' ? import('./data-fr.js?v=ee02724-mx0tw6rn') : LANG === 'ru' ? import('./data-ru.js?v=ee02724-mx0tw6rn') : import('./data-en.js?v=ee02724-mx0tw6rn')).then((m) => m.default);
+const loadData = () => (LANG === 'de' ? import('./data-de.js?v=d1f0519-mx0unwup') : LANG === 'fr' ? import('./data-fr.js?v=d1f0519-mx0unwup') : LANG === 'ru' ? import('./data-ru.js?v=d1f0519-mx0unwup') : import('./data-en.js?v=d1f0519-mx0unwup')).then((m) => m.default);
 let D = null;
 
 // --- Валюта и цены: en → USD, de и fr → EUR. Проверка: ?cur=USD|EUR ---
@@ -101,10 +101,8 @@ function landing() {
   screen(`<div class="hero land-hero"><div class="land-art"><img src="img/mind/hero.webp" width="1200" height="670" alt="" fetchpriority="high" decoding="async"></div>
       <span class="tag">${esc(T.land.kicker)}</span><h1>${esc(T.land.h1)}</h1><p class="promise">${esc(T.land.sub)}</p></div>
     ${cta()}
+    <div class="type-grid compact" aria-label="${esc(T.land.typesH)}">${Object.keys(D.types).map((k) => `<div class="s-${k}"><i aria-hidden="true">${ICON[k]}</i><b>${esc(D.types[k].name)}</b></div>`).join('')}</div>
     <ul class="facts">${T.land.facts.map(([b, t]) => `<li><b>${esc(b)}</b><span>${esc(t)}</span></li>`).join('')}</ul>
-    <h2 class="land-h2">${esc(T.land.typesH)}</h2>
-    <div class="type-grid">${Object.keys(D.types).map((k) => `<div class="s-${k}"><i aria-hidden="true">${ICON[k]}</i><b>${esc(D.types[k].name)}</b></div>`).join('')}</div>
-    ${cta(' line')}
     <p class="small muted center">${esc(T.land.note)}</p>
     <button class="link center" data-act="restore">${esc(T.pay.restore)}</button>
     ${legalLinks()}`, {
@@ -210,13 +208,13 @@ function result_(note = '') {
     <h2 class="sec-title">${esc(T.result.top)}</h2>
     <div class="mbars ph-no-capture">${r.order.slice(0, 3).map((k) => bar(k, r.percent[k])).join('')}</div>
     <div class="type-chips locked-chips ph-no-capture">${r.order.slice(3).map((k) => `<span>🔒 ${esc(typeName(k))}</span>`).join('')}</div>
-    <div class="paywall" id="paywall"><h2>${esc(XT.payTitle(typeName(r.primary)))}</h2><p class="muted">${esc(XT.paySub)}</p>${note ? `<p class="err">${esc(note)}</p>` : ''}
-    <ul class="points checks-list">${[...(XT.goalBullet[st.goal] ? [XT.goalBullet[st.goal](typeName(r.primary))] : []), ...T.result.locked.filter((_, i) => [0, 1, 4, 5].includes(i))].slice(0, 5).map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
-    <div class="preview ph-no-capture"><b class="pv-title">${esc(XT.previewTitle)}</b>
+    <div class="paywall" id="paywall"><h2>${esc(XT.payTitle(typeName(r.primary)))}</h2>${note ? `<p class="err">${esc(note)}</p>` : ''}
+    <ul class="points checks-list">${[...(XT.goalBullet[st.goal] ? [XT.goalBullet[st.goal](typeName(r.primary))] : []), ...T.result.locked.filter((_, i) => [0, 4, 5].includes(i))].slice(0, 3).map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+    <details class="fold preview ph-no-capture" data-el="pv"><summary>${esc(XT.previewTitle)}</summary>
       <p class="pv-h">${esc(T.report.strengths)}</p><ul class="points"><li>${esc(xr.strengths[0])}</li>${xr.strengths.slice(1).map((x) => `<li class="blur" aria-hidden="true">${esc(x)}</li>`).join('')}</ul>
       <p class="pv-h">${esc(T.report.acts(ageR))}</p><ul class="points">${xr.ages[ageR].split(/,\s+/).map((a, i) => `<li${i ? ' class="blur" aria-hidden="true"' : ''}>${esc(cap(a.trim()))}</li>`).join('')}</ul>
       <p class="pv-h">${esc(T.report.plan)}</p><ol class="plan"><li>${esc(((xr.planAge || {})[ageR] || xr.plan)[0])}</li><li class="blur" aria-hidden="true">${esc(((xr.planAge || {})[ageR] || xr.plan)[1])}</li></ol>
-      <p class="pv-note small">🔒 ${esc(XT.previewNote)}</p></div>
+      <p class="pv-note small">🔒 ${esc(XT.previewNote)}</p></details>
     <div class="price-card${on ? '' : ' no-disc'}">${on ? `<span class="disc">${esc(P.discount(pct()))}</span><div class="timer" data-el="offer-timer">${esc(P.timer(mmss(d - Date.now())))}</div>` : `<div class="timer over">${esc(P.timerOver)}</div>`}
       <div class="pc-row"><div><b>${esc(P.firstLabel(SUB.periodDays))}</b></div>
       <div class="pc-price">${on ? `<s>${esc(money(PRICE.regular))}</s>` : ''}<b>${esc(money(first))}</b></div></div>
@@ -256,6 +254,7 @@ function result_(note = '') {
   // Цена ниже первого экрана: отдельно считаем тех, кто до неё долистал
   const pc = app.querySelector('.price-card');
   // Закреплённая плашка с ценой видна, пока блок цены не на экране
+  const pv = app.querySelector('[data-el=pv]'); if (pv) pv.addEventListener('toggle', () => { if (pv.open) track('preview_open'); }, { once: true });
   const sticky = app.querySelector('[data-el=sticky]');
   if (pc && sticky && 'IntersectionObserver' in window) {
     const io2 = new IntersectionObserver((es) => { const e = es[es.length - 1]; sticky.classList.toggle('on', !e.isIntersecting && e.boundingClientRect.top > 0); }, { threshold: 0.05 });
