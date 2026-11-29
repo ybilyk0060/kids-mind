@@ -1,6 +1,6 @@
-import { STUDIO } from './engine/specs-studio.js?v=38ada7a-mx1wigs8';
-import { GREEN } from './green-boxes.js?v=38ada7a-mx1wigs8';
-import { GREEN_STUDIO } from './engine/green-studio.js?v=38ada7a-mx1wigs8';
+import { STUDIO } from './engine/specs-studio.js?v=73162b3-mx1wwaby';
+import { GREEN } from './green-boxes.js?v=73162b3-mx1wwaby';
+import { GREEN_STUDIO } from './engine/green-studio.js?v=73162b3-mx1wwaby';
 // ЕДИНЫЕ НАСТРОЙКИ. Всё, что владелец может захотеть поменять без программиста, — здесь.
 
 export const CONFIG = {
@@ -54,8 +54,11 @@ export const CONFIG = {
   // Боевой режим (env 'production') — только по отдельному слову Юрия.
   // Paddle LIVE (Юрий 25.11: сразу боевой). Токен клиента публичный. Скидка — только на первый платёж.
   paddleCheckout: { env: 'production', token: 'live_96312ccb8ca442ddc89b24e30e0', prices: {
-    USD: { price: 'pri_01m89zb9qgxwsrc8ebmstwn8ab', discount: 'dsc_01m89zg4rz4dytqem255h82dwa' },
-    EUR: { price: 'pri_01m89zcd0hrazzzyhcvvx8fkmf', discount: 'dsc_01m89zhfx3dfkpw276h236466h' },
+    // wheel: скидки Paddle под цены колеса теста мышления (29.11, только первый платёж; цена 14.99 идёт через discount)
+    USD: { price: 'pri_01m89zb9qgxwsrc8ebmstwn8ab', discount: 'dsc_01m89zg4rz4dytqem255h82dwa',
+      wheel: { '13.99': 'dsc_01m8ksnn6zgamz40vkw0p3md85', '13.49': 'dsc_01m8ksmef4pzdgzbeefr1gzhq6', '12.99': 'dsc_01m8ksjehenx6yfr6jr2yczy47' } },
+    EUR: { price: 'pri_01m89zcd0hrazzzyhcvvx8fkmf', discount: 'dsc_01m89zhfx3dfkpw276h236466h',
+      wheel: { '13.99': 'dsc_01m8kss5q46j127x4vva9824cm', '13.49': 'dsc_01m8ksrcfccjrg0banfx9qc304', '12.99': 'dsc_01m8ksqbze0aa0jqmrazcvwvkk' } },
   } },
   paymentProvider: 'paddle', // 'wayforpay' включать ТОЛЬКО с ключами своего мерчанта: демо test_merch_n1 списывает реальные деньги
   // Функция оплаты (Supabase). Сумма к оплате берётся на сервере (SPORT_TEST_PRICE_UAH), держите price.uah равной ей.
