@@ -4,15 +4,15 @@
 // Имя ребёнка никуда не отправляется: оно остаётся в localStorage и подставляется в текст на устройстве.
 // События аналитики идут с префиксом mind_ (воронка теста спорта не смешивается), см. analytics.js.
 
-import { CONFIG } from '../config.js?v=d769a1e-mx1vpk2f';
-import { payment, newOrderId, loadPaddle } from '../payment.js?v=d769a1e-mx1vpk2f';
-import { track as trackRaw, state as visitor } from '../store.js?v=d769a1e-mx1vpk2f';
-import { initConsent, sendLead, screenView } from '../analytics.js?v=d769a1e-mx1vpk2f';
-import * as subapi from '../subapi.js?v=d769a1e-mx1vpk2f';
-import { UI } from './texts.js?v=d769a1e-mx1vpk2f';
-import { score, dailyPlan, dayNumber, streak } from './scoring.js?v=d769a1e-mx1vpk2f';
-import { X } from './extra.js?v=d769a1e-mx1vpk2f';
-import { B } from './beta.js?v=d769a1e-mx1vpk2f';
+import { CONFIG } from '../config.js?v=e9add83-mx1vxz3d';
+import { payment, newOrderId, loadPaddle } from '../payment.js?v=e9add83-mx1vxz3d';
+import { track as trackRaw, state as visitor } from '../store.js?v=e9add83-mx1vxz3d';
+import { initConsent, sendLead, screenView } from '../analytics.js?v=e9add83-mx1vxz3d';
+import * as subapi from '../subapi.js?v=e9add83-mx1vxz3d';
+import { UI } from './texts.js?v=e9add83-mx1vxz3d';
+import { score, dailyPlan, dayNumber, streak } from './scoring.js?v=e9add83-mx1vxz3d';
+import { X } from './extra.js?v=e9add83-mx1vxz3d';
+import { B } from './beta.js?v=e9add83-mx1vxz3d';
 
 const app = document.getElementById('app');
 const params = new URLSearchParams(location.search);
@@ -42,7 +42,7 @@ const LANG = pickLang();
 const T = UI[LANG];
 const XT = X[LANG];
 const BT = B[LANG];
-const loadData = () => (LANG === 'de' ? import('./data-de.js?v=d769a1e-mx1vpk2f') : LANG === 'fr' ? import('./data-fr.js?v=d769a1e-mx1vpk2f') : LANG === 'ru' ? import('./data-ru.js?v=d769a1e-mx1vpk2f') : import('./data-en.js?v=d769a1e-mx1vpk2f')).then((m) => m.default);
+const loadData = () => (LANG === 'de' ? import('./data-de.js?v=e9add83-mx1vxz3d') : LANG === 'fr' ? import('./data-fr.js?v=e9add83-mx1vxz3d') : LANG === 'ru' ? import('./data-ru.js?v=e9add83-mx1vxz3d') : import('./data-en.js?v=e9add83-mx1vxz3d')).then((m) => m.default);
 let D = null;
 
 // --- Валюта и цены: en → USD, de и fr → EUR. Проверка: ?cur=USD|EUR ---
@@ -133,7 +133,7 @@ function quiz() {
   const back = () => { if (i === 0) return landing(); set({ i: i - 1 }); quiz(); };
   const em = BETA ? (id.startsWith('s:') ? EMOJI.scale : EMOJI[id]) || [] : [];
   const qq = D.questions.find((x) => x.id === id);
-  const pics = BETA && qq && PIC_Q[id] ? qq.options.map((o) => `img/mind/cards/${o.scale}-${PIC_Q[id]}.webp`) : null;
+  const pics = BETA && qq && PIC_Q[id] ? qq.options.map((o) => `img/mind/quiz/${PIC_Q[id]}-${o.scale}.webp`) : null;
   const opts = (list, sel, cls = '') => `<div class="opts ph-no-capture ${cls}${pics ? ' pics' : em.length ? ' emo' : ''}">${list.map((x, n) => `<button class="opt${sel === n ? ' sel' : ''}" data-act="pick" data-n="${n}">${pics ? `<img src="${pics[n]}" alt="" loading="lazy" decoding="async">` : em[n] ? `<i class="em" aria-hidden="true">${em[n]}</i>` : ''}<span>${esc(x)}</span></button>`).join('')}</div>`;
   if (id === 'name') {
     screen(`${head}<h1 class="qtitle">${esc(T.intro.nameQ)}</h1>
@@ -297,7 +297,7 @@ const EMOJI = { age: ['🧸', '🎒', '📚'], gender: ['👦', '👧'], goal: [
   q3: ['⚙️', '🪐', '💬', '💗'], q4: ['🏗️', '🎵', '🤸', '🏆'], q5: ['🧗', '📣', '🔎', '🤝'], q6: ['🐉', '📘', '🖼️', '🚜'], q7: ['🧱', '🎨', '🧪', '🚲'], q8: ['🥇', '🤲', '🎤', '💡'],
   q9: ['🔧', '🔩', '✨', '📝'], q10: ['🙋', '👫', '👀', '🏃'], q11: ['🔄', '🪜', '👥', '🗣️'], q12: ['🔁', '⚖️', '👏', '🚶'], q13: ['🌲', '🏊', '✂️', '🎬'], q14: ['🤗', '🦸', '❓', '🛠️'],
   q15: ['🧳', '🗺️', '👗', '🚪'], q16: ['🏗️', '🗂️', '🎁', '🔍'] };
-const PIC_Q = { q1: 1, q2: 2 };
+const PIC_Q = { q1: 'q1', q2: 'q2', q7: 'q2' };
 // Инфо-экран между блоками вопросов
 function info(n, go) {
   let r0 = null;
