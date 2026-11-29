@@ -4,15 +4,15 @@
 // Имя ребёнка никуда не отправляется: оно остаётся в localStorage и подставляется в текст на устройстве.
 // События аналитики идут с префиксом mind_ (воронка теста спорта не смешивается), см. analytics.js.
 
-import { CONFIG } from '../config.js?v=73162b3-mx1wwaby';
-import { payment, newOrderId, loadPaddle } from '../payment.js?v=73162b3-mx1wwaby';
-import { track as trackRaw, state as visitor } from '../store.js?v=73162b3-mx1wwaby';
-import { initConsent, sendLead, screenView } from '../analytics.js?v=73162b3-mx1wwaby';
-import * as subapi from '../subapi.js?v=73162b3-mx1wwaby';
-import { UI } from './texts.js?v=73162b3-mx1wwaby';
-import { score, dailyPlan, dayNumber, streak } from './scoring.js?v=73162b3-mx1wwaby';
-import { X } from './extra.js?v=73162b3-mx1wwaby';
-import { B } from './beta.js?v=73162b3-mx1wwaby';
+import { CONFIG } from '../config.js?v=83b827c-mx1xzq7t';
+import { payment, newOrderId, loadPaddle } from '../payment.js?v=83b827c-mx1xzq7t';
+import { track as trackRaw, state as visitor } from '../store.js?v=83b827c-mx1xzq7t';
+import { initConsent, sendLead, screenView } from '../analytics.js?v=83b827c-mx1xzq7t';
+import * as subapi from '../subapi.js?v=83b827c-mx1xzq7t';
+import { UI } from './texts.js?v=83b827c-mx1xzq7t';
+import { score, dailyPlan, dayNumber, streak } from './scoring.js?v=83b827c-mx1xzq7t';
+import { X } from './extra.js?v=83b827c-mx1xzq7t';
+import { B } from './beta.js?v=83b827c-mx1xzq7t';
 
 const app = document.getElementById('app');
 const params = new URLSearchParams(location.search);
@@ -45,7 +45,7 @@ const LANG = pickLang();
 const T = UI[LANG];
 const XT = X[LANG];
 const BT = B[LANG];
-const loadData = () => (LANG === 'de' ? import('./data-de.js?v=73162b3-mx1wwaby') : LANG === 'fr' ? import('./data-fr.js?v=73162b3-mx1wwaby') : LANG === 'ru' ? import('./data-ru.js?v=73162b3-mx1wwaby') : import('./data-en.js?v=73162b3-mx1wwaby')).then((m) => m.default);
+const loadData = () => (LANG === 'de' ? import('./data-de.js?v=83b827c-mx1xzq7t') : LANG === 'fr' ? import('./data-fr.js?v=83b827c-mx1xzq7t') : LANG === 'ru' ? import('./data-ru.js?v=83b827c-mx1xzq7t') : import('./data-en.js?v=83b827c-mx1xzq7t')).then((m) => m.default);
 let D = null;
 
 // --- Валюта и цены: en → USD, de и fr → EUR. Проверка: ?cur=USD|EUR ---
@@ -514,7 +514,7 @@ function activateServer() {
     quiz: { product: 'mind', intro: st.intro, answers: st.answers, sliders: st.sliders, goal: st.goal, ...(st.waiver ? { waiver: true } : {}) },
     results: r0 ? { product: 'mind', primary: r0.primary, secondary: r0.secondary, percent: r0.percent } : { product: 'mind' } })
     .then((r) => { set({ subToken: r.token, sub: { ...subapi.fromServer(r.sub), orderId: st.orderId } }); track('sub_server', { ok: true }); return true; })
-    .catch(() => { track('sub_server', { ok: false }); return false; });
+    .catch((e) => { if (e && e.status === 402 && st.sub && !st.sub.test) set({ sub: null, subToken: null }); track('sub_server', { ok: false }); return false; }); // 402: заказ не оплачен или деньги возвращены — доступ закрываем
 }
 function startSub(orderId) {
   const now = Date.now(), first = st.payAmount ?? firstPrice(), test = !!payment.isTest;
@@ -570,7 +570,7 @@ function report() {
     ${sec(R.say, `<div class="says">${((x.sayAge || {})[age] || x.say).map((s) => `<p>${esc(s)}</p>`).join('')}</div>`)}
     ${sec(R.acts(age), `${actList(x.ages[age])}${x2 ? `<p class="small muted">${esc(XT.alsoFrom(typeName(r.secondary)))}</p>${actList(x2.ages[age])}` : ''}`)}
     ${sec(XT.temperTitle, (() => { const n = temperNotes(); return n.length ? `<ul class="points">${n.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : `<p>${esc(XT.temperNone)}</p>`; })())}
-    <details class="fold"><summary>${esc(R.plan)}</summary><ol class="plan">${((x.planAge || {})[age] || x.plan).map((s) => `<li>${esc(s)}</li>`).join('')}</ol></details>
+    ${sec(R.plan, weekPlan(((x.planAge || {})[age] || x.plan)))}
     ${x2 ? fold(`${ICON[r.secondary]} ${typeName(r.secondary)}`, `<p>${esc(fill(x2.about))}</p><ul class="points">${x2.strengths.map((s) => `<li>${esc(s)}</li>`).join('')}</ul>`) : ''}</div>
     <div class="box duo-cta"><b>${esc(R.duo)}</b><span class="small muted">${esc(R.duoLead)}</span><a class="btn line" href="duo.html">${esc(R.duoCta)}</a></div>
     ${CONFIG.appAccess === 'soon' ? `<p class="box small">${esc(R.appsSoon)}</p>` : ''}
@@ -581,11 +581,28 @@ function report() {
     <button class="link center" data-act="again">${esc(T.result.again)}</button>
     ${legalLinks()}`, {
     daily: () => daily(),
+    wopen: (b) => { track('plan_day_open', { n: Number(b.dataset.n) }); daily(Number(b.dataset.n)); },
     manage: () => { track('sub_manage_open'); manage(); },
     share: () => share(r),
     again: () => retake(),
   });
   if (!st.reportShown) { track('report_shown'); set({ reportShown: true }); }
+  // Картинка задания дня грузится заранее, чтобы при открытии не было пустого блока
+  try { const pl = dailyPlan(r.order), c = pl[(dayNumber(st.sub.startedAt) - 1) % pl.length]; if (c) new Image().src = `img/mind/cards/${c}.webp`; } catch {}
+}
+
+// План на 4 недели: цель недели и 7 заданий по дням из той же очереди, что «Задание дня». Прошедшие дни открываются, будущие видны с датой открытия.
+function weekPlan(focus) {
+  const plan = dailyPlan(st.result.order), today = dayNumber(st.sub.startedAt), cur = Math.min(4, Math.ceil(today / 7));
+  return `<div class="weeks4">${[1, 2, 3, 4].map((w) => {
+    const days = [];
+    for (let n = 7 * (w - 1) + 1; n <= 7 * w; n++) {
+      const c = D.cards.find((y) => y.id === plan[(n - 1) % plan.length]); if (!c) continue;
+      const open = n <= today, done = !!st.done[n];
+      days.push(`<li class="wday${n === today ? ' now' : ''}${open ? '' : ' locked'}">${open ? `<button class="wlink" data-act="wopen" data-n="${n}">` : '<span class="wlink">'}<span class="wn">${esc(T.daily.title(n))}</span><b>${esc(c.title)}</b><span class="wst">${done ? '✓' : n === today ? esc(XT.today) : open ? '' : esc(XT.opens(n))}</span>${open ? '</button>' : '</span>'}</li>`);
+    }
+    return `<details class="fold week"${w === cur ? ' open' : ''}><summary>${esc(XT.weekN(w))}${w === cur ? ` <span class="tag-ok">${esc(XT.weekNow)}</span>` : ''}</summary><p class="wfocus"><b>${esc(XT.weekFocus)}:</b> ${esc(String(focus[w - 1] || '').replace(/^\S{1,12}\s\d+\.\s*/, ''))}</p><ol class="wdays">${days.join('')}</ol></details>`;
+  }).join('')}</div>`;
 }
 
 // --- Задание дня ---
