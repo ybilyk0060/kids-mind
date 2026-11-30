@@ -1,6 +1,6 @@
 // Подписка на сервере (функция Supabase sport-test-sub). Включается CONFIG.subServer после деплоя.
 // Без сервера всё работает как раньше — на устройстве.
-import { CONFIG } from './config.js?v=83b827c-mx1xzq7t';
+import { CONFIG } from './config.js?v=4d722dd-mx37gdj9';
 
 const call = async (body) => {
   const r = await fetch(CONFIG.subFn, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
@@ -22,4 +22,4 @@ export const restore = (email, lang) => call({ action: 'restore', email, lang, r
 export const sendLink = (email, s, lang) => call({ action: 'sendlink', email, s, lang, returnTo: siteUrl() });
 
 // Серверная подписка → вид, который хранит страница
-export const fromServer = (s) => ({ status: s.status, startedAt: s.startedAt, paidUntil: s.paidUntil, cancelledAt: s.cancelledAt, test: s.mode !== 'live', server: true });
+export const fromServer = (s) => ({ status: s.status, startedAt: s.startedAt, paidUntil: s.paidUntil, cancelledAt: s.cancelledAt, test: s.mode !== 'live', server: true, ...(s.plan === 'once' ? { plan: 'once' } : {}) });
