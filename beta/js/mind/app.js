@@ -4,15 +4,15 @@
 // Имя ребёнка никуда не отправляется: оно остаётся в localStorage и подставляется в текст на устройстве.
 // События аналитики идут с префиксом mind_ (воронка теста спорта не смешивается), см. analytics.js.
 
-import { CONFIG } from '../config.js?v=452c488-mx34qshs';
-import { payment, newOrderId, loadPaddle } from '../payment.js?v=452c488-mx34qshs';
-import { track as trackRaw, state as visitor } from '../store.js?v=452c488-mx34qshs';
-import { initConsent, sendLead, screenView } from '../analytics.js?v=452c488-mx34qshs';
-import * as subapi from '../subapi.js?v=452c488-mx34qshs';
-import { UI } from './texts.js?v=452c488-mx34qshs';
-import { score, dailyPlan, dayNumber, streak } from './scoring.js?v=452c488-mx34qshs';
-import { X } from './extra.js?v=452c488-mx34qshs';
-import { B } from './beta.js?v=452c488-mx34qshs';
+import { CONFIG } from '../config.js?v=7235cad-mx34y9hw';
+import { payment, newOrderId, loadPaddle } from '../payment.js?v=7235cad-mx34y9hw';
+import { track as trackRaw, state as visitor } from '../store.js?v=7235cad-mx34y9hw';
+import { initConsent, sendLead, screenView } from '../analytics.js?v=7235cad-mx34y9hw';
+import * as subapi from '../subapi.js?v=7235cad-mx34y9hw';
+import { UI } from './texts.js?v=7235cad-mx34y9hw';
+import { score, dailyPlan, dayNumber, streak } from './scoring.js?v=7235cad-mx34y9hw';
+import { X } from './extra.js?v=7235cad-mx34y9hw';
+import { B } from './beta.js?v=7235cad-mx34y9hw';
 
 const app = document.getElementById('app');
 const params = new URLSearchParams(location.search);
@@ -45,7 +45,7 @@ const LANG = pickLang();
 const T = UI[LANG];
 const XT = X[LANG];
 const BT = B[LANG];
-const loadData = () => (LANG === 'de' ? import('./data-de.js?v=452c488-mx34qshs') : LANG === 'fr' ? import('./data-fr.js?v=452c488-mx34qshs') : LANG === 'ru' ? import('./data-ru.js?v=452c488-mx34qshs') : import('./data-en.js?v=452c488-mx34qshs')).then((m) => m.default);
+const loadData = () => (LANG === 'de' ? import('./data-de.js?v=7235cad-mx34y9hw') : LANG === 'fr' ? import('./data-fr.js?v=7235cad-mx34y9hw') : LANG === 'ru' ? import('./data-ru.js?v=7235cad-mx34y9hw') : import('./data-en.js?v=7235cad-mx34y9hw')).then((m) => m.default);
 let D = null;
 
 // --- Валюта и цены: en → USD, de и fr → EUR. Проверка: ?cur=USD|EUR ---
@@ -206,7 +206,7 @@ function needWithdrawal() {
 const bar = (k, p, locked = false) => `<div class="mbar${locked ? ' locked' : ''}"><span>${esc(typeName(k))}</span><i><b style="width:${locked ? 30 : Math.max(6, p)}%"></b></i><em>${locked ? '🔒' : ''}</em></div>`;
 // Полный отчёт: у каждой из 8 областей уровень словами (без нулей и процентов) и одна строка о ней; у тихих областей подсказка, как её разбудить
 const level = (r, k) => { const i = r.order.indexOf(k), p = r.percent[k]; return i === 0 ? 0 : p >= 45 || i === 1 ? 1 : p >= 20 ? 2 : 3; };
-const area = (r, k) => { const lv = level(r, k); return `<div class="area"><div class="mbar"><span>${ICON[k]} ${esc(typeName(k))}</span><i><b style="width:${Math.max(12, r.percent[k])}%"></b></i></div><p class="small"><b>${esc(XT.levels[lv])}.</b> ${esc(D.types[k].tagline)}.${lv >= 2 ? ` <span class="muted">${esc(XT.wakeLabel)}${LANG === 'fr' ? '\u00a0' : ''}: ${esc(XT.wake[k])}</span>` : ''}</p></div>`; };
+const area = (r, k) => { const lv = level(r, k); return `<div class="area lv${lv}"><div class="area-head"><b>${ICON[k]} ${esc(typeName(k))}</b><span class="lv-chip">${esc(XT.levels[lv])}</span></div><i class="area-bar"><b style="width:${Math.max(12, r.percent[k])}%"></b></i><p>${esc(D.types[k].tagline)}.</p>${lv >= 2 ? `<p class="wake small"><b>💡 ${esc(XT.wakeLabel)}</b><br>${esc(XT.wake[k])}</p>` : ''}</div>`; }; // 30.11: каждая шкала отдельной карточкой, совет отдельным блоком (раньше сплошной текст)
 // Заметки о характере: только по шкалам, где ответ заметно выше или ниже середины
 const temperNotes = () => Object.keys(XT.temper).map((k) => { const v = Number(st.sliders[k]); return v >= 4 ? XT.temper[k].hi : v >= 1 && v <= 2 ? XT.temper[k].lo : ''; }).filter(Boolean);
 const cap = (x) => x.charAt(0).toUpperCase() + x.slice(1);
