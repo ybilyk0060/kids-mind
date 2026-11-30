@@ -4,15 +4,15 @@
 // Имя ребёнка никуда не отправляется: оно остаётся в localStorage и подставляется в текст на устройстве.
 // События аналитики идут с префиксом mind_ (воронка теста спорта не смешивается), см. analytics.js.
 
-import { CONFIG } from '../config.js?v=4d722dd-mx37gdj9';
-import { payment, newOrderId, loadPaddle } from '../payment.js?v=4d722dd-mx37gdj9';
-import { track as trackRaw, state as visitor } from '../store.js?v=4d722dd-mx37gdj9';
-import { initConsent, sendLead, screenView } from '../analytics.js?v=4d722dd-mx37gdj9';
-import * as subapi from '../subapi.js?v=4d722dd-mx37gdj9';
-import { UI } from './texts.js?v=4d722dd-mx37gdj9';
-import { score, HIDE, dailyPlan, dayNumber, streak } from './scoring.js?v=4d722dd-mx37gdj9';
-import { X } from './extra.js?v=4d722dd-mx37gdj9';
-import { B } from './beta.js?v=4d722dd-mx37gdj9';
+import { CONFIG } from '../config.js?v=5eff8e3-mx3cewxh';
+import { payment, newOrderId, loadPaddle } from '../payment.js?v=5eff8e3-mx3cewxh';
+import { track as trackRaw, state as visitor } from '../store.js?v=5eff8e3-mx3cewxh';
+import { initConsent, sendLead, screenView } from '../analytics.js?v=5eff8e3-mx3cewxh';
+import * as subapi from '../subapi.js?v=5eff8e3-mx3cewxh';
+import { UI } from './texts.js?v=5eff8e3-mx3cewxh';
+import { score, HIDE, dailyPlan, dayNumber, streak } from './scoring.js?v=5eff8e3-mx3cewxh';
+import { X } from './extra.js?v=5eff8e3-mx3cewxh';
+import { B } from './beta.js?v=5eff8e3-mx3cewxh';
 
 const app = document.getElementById('app');
 const params = new URLSearchParams(location.search);
@@ -45,7 +45,7 @@ const LANG = pickLang();
 const T = UI[LANG];
 const XT = X[LANG];
 const BT = B[LANG];
-const loadData = () => (LANG === 'de' ? import('./data-de.js?v=4d722dd-mx37gdj9') : LANG === 'fr' ? import('./data-fr.js?v=4d722dd-mx37gdj9') : LANG === 'ru' ? import('./data-ru.js?v=4d722dd-mx37gdj9') : import('./data-en.js?v=4d722dd-mx37gdj9')).then((m) => m.default);
+const loadData = () => (LANG === 'de' ? import('./data-de.js?v=5eff8e3-mx3cewxh') : LANG === 'fr' ? import('./data-fr.js?v=5eff8e3-mx3cewxh') : LANG === 'ru' ? import('./data-ru.js?v=5eff8e3-mx3cewxh') : import('./data-en.js?v=5eff8e3-mx3cewxh')).then((m) => m.default);
 let D = null;
 
 // --- Валюта и цены: en → USD, de и fr → EUR. Проверка: ?cur=USD|EUR ---
@@ -54,6 +54,8 @@ const CUR = Object.hasOwn(SUB.prices, params.get('cur') || '') && params.get('cu
 const PRICE = SUB.prices[CUR];
 // Колесо цены: на живом сайте включается только когда в Paddle заведены скидки под каждую цену колеса (config: prices[CUR].wheel = { '12.99': 'dsc_…' })
 const WHEEL_IDS = (CONFIG.paddleCheckout && CONFIG.paddleCheckout.prices[CUR] && CONFIG.paddleCheckout.prices[CUR].wheel) || null;
+const OFFER_MIN = 15;
+const offerLive = () => !!st.offerUntil && Date.now() < st.offerUntil;
 const WHEEL_ON = false; // 30.11 Юрий: пробуем без колеса и без таймера (было BETA || !!WHEEL_IDS)
 const LOC = { en: 'en-US', de: 'de-DE', fr: 'fr-FR', ru: 'ru-RU' }[LANG];
 const money = (n) => new Intl.NumberFormat(LOC, { style: 'currency', currency: CUR, minimumFractionDigits: Number.isInteger(n) ? 0 : 2 }).format(n);
@@ -101,6 +103,7 @@ const cleanUrl = () => { try { history.replaceState(null, '', location.pathname)
 
 // --- Имя и тип ---
 const girl = () => st.intro.gender === 1;
+const GIRL_PIC = { 'q1-mover': 1 }; // картинки анкеты, где виден ребёнок: для девочки свой вариант
 const childName = () => T.child; // имя не спрашиваем: в тексте «Ваш ребёнок»
 const typeName = (k) => (girl() ? D.types[k].nameF : D.types[k].name);
 const shadeTag = (r) => (r.shade ? `<span class="tag">${esc(girl() ? D.shade[r.shade].f : D.shade[r.shade].m)}</span>` : '');
@@ -144,7 +147,7 @@ function quiz() {
   const vis = qq ? qq.options.map((o, k) => k).filter((k) => !(HIDE[id] || []).includes(qq.options[k].scale)) : null; // индексы показанных вариантов в исходном списке
   const em0 = FUNNEL ? (id.startsWith('s:') ? EMOJI.scale : EMOJI[id]) || [] : [];
   const em = vis && em0.length ? vis.map((k) => em0[k]) : em0;
-  const pics = FUNNEL && qq && PIC_Q[id] ? vis.map((k) => `img/mind/quiz/${PIC_Q[id]}-${qq.options[k].scale}.webp`) : null;
+  const pics = FUNNEL && qq && PIC_Q[id] ? vis.map((k) => { const f = `${PIC_Q[id]}-${qq.options[k].scale}`; return `img/mind/quiz/${f}${girl() && GIRL_PIC[f] ? '-girl' : ''}.webp`; }) : null;
   const opts = (list, sel, cls = '') => `<div class="opts ph-no-capture ${cls}${pics ? ' pics' : em.length ? ' emo' : ''}">${list.map((x, n) => `<button class="opt${sel === n ? ' sel' : ''}" data-act="pick" data-n="${n}">${pics ? `<img src="${pics[n]}" alt="" loading="lazy" decoding="async">` : em[n] ? `<i class="em" aria-hidden="true">${em[n]}</i>` : ''}<span>${esc(x)}</span></button>`).join('')}</div>`;
   if (id === 'name') {
     screen(`${head}<h1 class="qtitle">${esc(T.intro.nameQ)}</h1>
@@ -208,15 +211,18 @@ function needWithdrawal() {
 const bar = (k, p, locked = false) => `<div class="mbar${locked ? ' locked' : ''}"><span>${esc(typeName(k))}</span><i><b style="width:${locked ? 30 : Math.max(6, p)}%"></b></i><em>${locked ? '🔒' : ''}</em></div>`;
 // Полный отчёт: у каждой из 8 областей уровень словами (без нулей и процентов) и одна строка о ней; у тихих областей подсказка, как её разбудить
 const level = (r, k) => { const i = r.order.indexOf(k), p = r.percent[k]; return i === 0 ? 0 : p >= 45 || i === 1 ? 1 : p >= 20 ? 2 : 3; };
-const area = (r, k) => { const lv = level(r, k); return `<div class="area lv${lv}"><div class="area-head"><b>${ICON[k]} ${esc(typeName(k))}</b><span class="lv-chip">${esc(XT.levels[lv])}</span></div><i class="area-bar"><b style="width:${Math.max(12, r.percent[k])}%"></b></i><p>${esc(D.types[k].tagline)}.</p>${lv >= 2 ? `<p class="wake small"><b>💡 ${esc(XT.wakeLabel)}</b><br>${esc(XT.wake[k])}</p>` : ''}</div>`; }; // 30.11: каждая шкала отдельной карточкой, совет отдельным блоком (раньше сплошной текст)
+const area = (r, k) => { const lv = level(r, k); return `<div class="area lv${lv}"><div class="area-head"><b><img class="area-art" src="${typeImg(k)}" alt="" loading="lazy" decoding="async">${esc(typeName(k))}</b><span class="lv-chip">${esc(XT.levels[lv])}</span></div><i class="area-bar"><b style="width:${Math.max(12, r.percent[k])}%"></b></i><p>${esc(D.types[k].tagline)}.</p>${lv >= 2 ? `<p class="wake small"><b>💡 ${esc(XT.wakeLabel)}</b><br>${esc(XT.wake[k])}</p>` : ''}</div>`; }; // 30.11: каждая шкала отдельной карточкой, совет отдельным блоком (раньше сплошной текст)
 // Заметки о характере: только по шкалам, где ответ заметно выше или ниже середины
 const temperNotes = () => Object.keys(XT.temper).map((k) => { const v = Number(st.sliders[k]); return v >= 4 ? XT.temper[k].hi : v >= 1 && v <= 2 ? XT.temper[k].lo : ''; }).filter(Boolean);
 const cap = (x) => x.charAt(0).toUpperCase() + x.slice(1);
 const actList = (text) => `<ul class="points">${text.split(/,\s+/).map((a) => `<li>${esc(cap(a.trim()))}</li>`).join('')}</ul>`;
 // Две верхние шкалы разделяет не больше одного ответа: показываем их как равные, а не «главную» и «вторую»
 const blend = (r) => !!(r.points && r.points[r.primary] - r.points[r.secondary] <= 2);
+// Иллюстрация типа по полу ребёнка из анкеты (0 мальчик, 1 девочка)
+const typeImg = (k) => `img/mind/types/${k}-${st.intro && st.intro.gender === 1 ? 'girl' : 'boy'}.webp`;
 function typeCard(r) {
-  return `<div class="strong mind-type ph-no-capture"><span class="ic" aria-hidden="true">${ICON[r.primary]}</span><small>${esc(T.result.kicker(''))}</small><b>${esc(typeName(r.primary))}</b><span>${esc(D.types[r.primary].tagline)}</span>${shadeTag(r)}</div>
+  // 30.11: у каждого типа своя иллюстрация (Arcads, стиль картинок анкеты)
+  return `<div class="strong mind-type has-art ph-no-capture"><div class="type-art"><img src="${typeImg(r.primary)}" alt="" width="800" height="447" decoding="async"></div><span class="ic" aria-hidden="true">${ICON[r.primary]}</span><small>${esc(T.result.kicker(''))}</small><b>${esc(typeName(r.primary))}</b><span>${esc(D.types[r.primary].tagline)}</span>${shadeTag(r)}</div>
     <p class="second ph-no-capture"><span class="muted">${esc(blend(r) ? T.result.blend : T.result.second)}${LANG === 'fr' ? '\u00a0' : ''}:</span> <b>${esc(typeName(r.secondary))}</b></p>`;
 }
 
@@ -410,10 +416,13 @@ function pickVariant(v) { if ((st.variant || 'sub') === v) return; set({ variant
 function resultBeta(note = '') {
   const r = st.result;
   set({ step: 'result' });
-  const P = T.pay, on = WHEEL_ON, live = WHEEL_ON && wheelLive(), d = live ? st.wheel.until : 0;
+  // 30.11 решение Юрия: честный таймер 15 минут с первого показа результата. Пока идёт, первый месяц подписки по скидочной цене;
+  // после него первый месяц по обычной цене, разовая не меняется. Время хранится, обновление страницы таймер не сбрасывает.
+  if (!st.offerUntil) set({ offerUntil: Date.now() + OFFER_MIN * 60000 });
+  const P = T.pay, on = WHEEL_ON, live = offerLive(), d = st.offerUntil;
   const once = abPlan() === 'once';
-  const won = WHEEL_ON && live ? st.wheel.price : null;
-  const first = won || PRICE.first;
+  const won = null;
+  const first = PRICE.first, subFirst = live ? PRICE.first : PRICE.regular;
   const struck = once ? (won && won < PRICE.first ? PRICE.first : null) : PRICE.regular;
   const off = struck ? Math.round((1 - first / struck) * 100) : 0;
   const renewAt = Date.now() + SUB.periodDays * DAY;
@@ -426,24 +435,28 @@ function resultBeta(note = '') {
     <p class="lead ph-no-capture">${esc(fill(xr.about))}</p>
     <h2 class="sec-title">${esc(T.result.top)}</h2>
     <div class="mbars ph-no-capture">${r.order.slice(0, 3).map((k) => bar(k, r.percent[k])).join('')}</div>
+    <div class="rate" data-el="rate"><b>${esc(BT.rateQ)}</b><div class="rate-row">${[1, 2, 3, 4, 5].map((n) => `<button class="${st.rate === n ? 'sel' : ''}" data-act="rate" data-n="${n}">${n}</button>`).join('')}</div><div class="rate-ends small muted"><span>${esc(BT.rateLo)}</span><span>${esc(BT.rateHi)}</span></div><div data-el="ratemsg">${rateMsg()}</div></div>
     <div class="paywall" id="paywall"><h2>${esc(BT.planTitle(typeName(r.primary)))}</h2>${note ? `<p class="err">${esc(note)}</p>` : ''}
     <p class="muted">${esc(BT.planSub(BT.mins[st.mins ?? 1], BT.whenIn[st.when ?? 2]))}</p>
     <div class="price-card no-disc pick-${once ? 'once' : 'sub'}" data-el="pc">
-      <div class="plans" role="radiogroup">${(ONCE || BETA ? ['sub', 'once'] : ['sub']).map((v) => `<label class="plan-opt"><input type="radio" name="plan" value="${v}"${(v === 'once') === once ? ' checked' : ''}><span class="po-txt"><b>${esc(v === 'once' ? BT.pickOnce : BT.pickSub)}</b><small>${esc(v === 'once' ? BT.pickOnceD : BT.pickSubD(money(PRICE.regular), SUB.periodDays))}</small></span><b class="po-price">${esc(money(first))}</b></label>`).join('')}</div>
+      ${live ? `<div class="timer for-sub" data-el="offer-timer">${esc(BT.offerLeft(mmss(d - Date.now())))}</div>` : `<p class="small muted for-sub">${esc(BT.offerEnded)}</p>`}
+      <div class="plans" role="radiogroup">${(ONCE || BETA ? ['sub', 'once'] : ['sub']).map((v) => `<label class="plan-opt"><input type="radio" name="plan" value="${v}"${(v === 'once') === once ? ' checked' : ''}><span class="po-txt"><b>${esc(v === 'once' ? BT.pickOnce : BT.pickSub)}</b><small>${esc(v === 'once' ? BT.pickOnceD : BT.pickSubD(money(PRICE.regular), SUB.periodDays))}</small></span><b class="po-price">${v === 'sub' && live ? `<s class="po-old">${esc(money(PRICE.regular))}</s>` : ''}${esc(money(v === 'sub' ? subFirst : first))}</b></label>`).join('')}</div>
       <p class="fine consent-line for-once">${esc(BT.onceFine(money(first)))}${needWithdrawal() ? ' ' + esc(P.instant) : ''}</p>
-      <p class="fine consent-line for-sub">${esc(P.fine(money(first), money(PRICE.regular), SUB.periodDays))} ${esc(P.renew(money(PRICE.regular), SUB.periodDays, fmtDate(renewAt)))}${needWithdrawal() ? ' ' + esc(P.instant) : ''}</p>
+      <p class="fine consent-line for-sub">${esc(P.fine(money(subFirst), money(PRICE.regular), SUB.periodDays))} ${esc(P.renew(money(PRICE.regular), SUB.periodDays, fmtDate(renewAt)))}${needWithdrawal() ? ' ' + esc(P.instant) : ''}</p>
       <button class="btn for-once" data-act="pay" data-plan="once">${esc(BT.onceCta(money(first)))}</button>
-      <button class="btn for-sub" data-act="pay" data-plan="sub">${esc(P.cta(money(first)))}</button>
+      <button class="btn for-sub" data-act="pay" data-plan="sub">${esc(P.cta(money(subFirst)))}</button>
       <label class="remind small for-sub"><input type="checkbox" data-el="remind"${st.remind === false ? '' : ' checked'}> <span>🔔 ${esc(BT.remindLine)}</span></label>
       <p class="guarantee small">🛡️ ${esc(BT.guarantee)}</p>
       <p class="trust small center">🔒 ${esc(P.trust.split(' · ').slice(1).join(' · '))}</p></div>
     ${worries.length ? `<div class="cover"><b class="pv-title">${esc(BT.coverTitle(worries.length))}</b><ul class="points checks-list">${worries.map((k) => `<li><span><b>${esc(BT.worries[k])}.</b> ${esc(BT.cover[k])}.</span></li>`).join('')}</ul></div>` : ''}
     <ol class="plan weeks ph-no-capture"><li>${esc(plan[0])}</li>${plan.slice(1).map((x) => `<li class="blur" aria-hidden="true">${esc(x)}</li>`).join('')}</ol>
     ${card ? `<div class="day1 ph-no-capture"><span class="tag">${esc(BT.day1)}</span><b>${esc(card.art)} ${esc(card.title)}</b><p>${esc(card.task[ageR] || '')}</p><p class="small muted">${esc(card.why || '')}</p><p class="small center muted">🔒 ${esc(BT.dayLocked)}</p></div>` : ''}
-    <div class="now-later"><div><b>${esc(BT.nowTitle)}</b><ul>${BT.now.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div><div class="later"><b>${esc(BT.laterTitle)}</b><ul>${BT.later.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div></div>
-    <div class="inside"><b class="pv-title">${esc(BT.insideTitle)}</b><ul class="points locked-list">${BT.inside.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>
+    <div class="nl ph-no-capture"><div class="nl-now"><b class="nl-h">${esc(BT.nowTitle)}</b><ul>${BT.now.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>
+      <div class="nl-arrow" aria-hidden="true">↓</div>
+      <div class="nl-later"><b class="nl-h">✨ ${esc(BT.laterTitle)}</b><ul>${BT.later.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div></div>
+    <div class="unlock"><b class="unlock-h">🔓 ${esc(BT.insideTitle)}</b><div class="unlock-grid">${BT.inside.map((x, n) => `<div class="unlock-tile${n === BT.inside.length - 1 ? ' wide' : ''}"><i aria-hidden="true">${['💬', '📊', '🎯', '🚀', '🗓️'][n] || '✅'}</i><span>${esc(x)}</span></div>`).join('')}</div>
+      <button class="btn" data-act="tocard">${esc(BT.cta2)}</button></div>
     ${on && WHEEL_ON ? wheelHtml() : ''}
-    <div class="rate" data-el="rate"><b>${esc(BT.rateQ)}</b><div class="rate-row">${[1, 2, 3, 4, 5].map((n) => `<button class="${st.rate === n ? 'sel' : ''}" data-act="rate" data-n="${n}">${n}</button>`).join('')}</div><div class="rate-ends small muted"><span>${esc(BT.rateLo)}</span><span>${esc(BT.rateHi)}</span></div><div data-el="ratemsg">${rateMsg()}</div></div>
     <div class="faq"><b class="pv-title">${esc(BT.faqTitle)}</b>${BT.faq.map(([q, a]) => `<details class="fold"><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</div>
     <button class="btn" data-act="tocard">${esc(BT.cta2)}</button>
     <p class="fine">${esc(D.disclaimer)}</p>
@@ -464,7 +477,7 @@ function resultBeta(note = '') {
         if (btn.disabled) return;
         btn.disabled = true; setTimeout(() => { btn.disabled = false; }, 4000); // двойное нажатие не создаёт два заказа
         const orderId = newOrderId(visitor.sid);
-        let amount = PRICE.first, discountId;
+        let amount = once || offerLive() ? PRICE.first : PRICE.regular, discountId; // подписка после таймера: первый месяц по обычной цене, без скидки
         const ids = once ? ONCE && ONCE.wheel : WHEEL_IDS;
         if (WHEEL_ON && ids && wheelLive() && st.wheel.price < amount && ids[st.wheel.price.toFixed(2)]) { amount = st.wheel.price; discountId = ids[amount.toFixed(2)]; } // цена с колеса списывается только через свою скидку Paddle
         set({ orderId, orderAt: Date.now(), payAmount: amount, payPlan: once ? 'once' : 'sub', waiver: needWithdrawal() }); // сумма фиксируется в момент нажатия
@@ -494,14 +507,14 @@ function resultBeta(note = '') {
   if (!st.shown) { track('result_shown'); track('paywall_shown', { amount: first, currency: CUR, plan: once ? 'once' : 'sub' }); set({ shown: true }); }
   if (live) timer = setInterval(() => {
     const left = d - Date.now();
-    const el = app.querySelector('[data-el=offer-timer]'); if (el) el.textContent = BT.wheelLeft(mmss(left));
+    const el = app.querySelector('[data-el=offer-timer]'); if (el) el.textContent = BT.offerLeft(mmss(left));
     const el3 = app.querySelector('[data-el=wheel-timer]'); if (el3) el3.textContent = BT.wheelLeft(mmss(left));
     const el2 = app.querySelector('[data-el=sticky-timer]'); if (el2) el2.textContent = mmss(left);
     if (left <= 0) { clearInterval(timer); track('offer_timer_end'); if (st.step === 'result') resultBeta(); }
   }, 1000);
 }
 function retake() {
-  const keep = { sub: st.sub, subToken: st.subToken, email: st.email, orderId: st.orderId, payAmount: st.payAmount, done: st.done, doneFor: st.doneFor,
+  const keep = { offerUntil: st.offerUntil, sub: st.sub, subToken: st.subToken, email: st.email, orderId: st.orderId, payAmount: st.payAmount, done: st.done, doneFor: st.doneFor,
     ...(subActive() ? { result: st.result, intro: st.intro, reportShown: st.reportShown } : {}) }; // у подписчика старый отчёт живёт, пока новый тест не пройден до конца
   st = fresh(); set(keep); track('restart'); set({ step: 'quiz', i: 0 }); quiz();
 }
