@@ -4,15 +4,15 @@
 // Имя ребёнка никуда не отправляется: оно остаётся в localStorage и подставляется в текст на устройстве.
 // События аналитики идут с префиксом mind_ (воронка теста спорта не смешивается), см. analytics.js.
 
-import { CONFIG } from '../config.js?v=5eff8e3-mx3cewxh';
-import { payment, newOrderId, loadPaddle } from '../payment.js?v=5eff8e3-mx3cewxh';
-import { track as trackRaw, state as visitor } from '../store.js?v=5eff8e3-mx3cewxh';
-import { initConsent, sendLead, screenView } from '../analytics.js?v=5eff8e3-mx3cewxh';
-import * as subapi from '../subapi.js?v=5eff8e3-mx3cewxh';
-import { UI } from './texts.js?v=5eff8e3-mx3cewxh';
-import { score, HIDE, dailyPlan, dayNumber, streak } from './scoring.js?v=5eff8e3-mx3cewxh';
-import { X } from './extra.js?v=5eff8e3-mx3cewxh';
-import { B } from './beta.js?v=5eff8e3-mx3cewxh';
+import { CONFIG } from '../config.js?v=8e31eef-mx3cn8al';
+import { payment, newOrderId, loadPaddle } from '../payment.js?v=8e31eef-mx3cn8al';
+import { track as trackRaw, state as visitor } from '../store.js?v=8e31eef-mx3cn8al';
+import { initConsent, sendLead, screenView } from '../analytics.js?v=8e31eef-mx3cn8al';
+import * as subapi from '../subapi.js?v=8e31eef-mx3cn8al';
+import { UI } from './texts.js?v=8e31eef-mx3cn8al';
+import { score, HIDE, dailyPlan, dayNumber, streak } from './scoring.js?v=8e31eef-mx3cn8al';
+import { X } from './extra.js?v=8e31eef-mx3cn8al';
+import { B } from './beta.js?v=8e31eef-mx3cn8al';
 
 const app = document.getElementById('app');
 const params = new URLSearchParams(location.search);
@@ -45,7 +45,7 @@ const LANG = pickLang();
 const T = UI[LANG];
 const XT = X[LANG];
 const BT = B[LANG];
-const loadData = () => (LANG === 'de' ? import('./data-de.js?v=5eff8e3-mx3cewxh') : LANG === 'fr' ? import('./data-fr.js?v=5eff8e3-mx3cewxh') : LANG === 'ru' ? import('./data-ru.js?v=5eff8e3-mx3cewxh') : import('./data-en.js?v=5eff8e3-mx3cewxh')).then((m) => m.default);
+const loadData = () => (LANG === 'de' ? import('./data-de.js?v=8e31eef-mx3cn8al') : LANG === 'fr' ? import('./data-fr.js?v=8e31eef-mx3cn8al') : LANG === 'ru' ? import('./data-ru.js?v=8e31eef-mx3cn8al') : import('./data-en.js?v=8e31eef-mx3cn8al')).then((m) => m.default);
 let D = null;
 
 // --- Валюта и цены: en → USD, de и fr → EUR. Проверка: ?cur=USD|EUR ---
@@ -438,6 +438,7 @@ function resultBeta(note = '') {
     <div class="rate" data-el="rate"><b>${esc(BT.rateQ)}</b><div class="rate-row">${[1, 2, 3, 4, 5].map((n) => `<button class="${st.rate === n ? 'sel' : ''}" data-act="rate" data-n="${n}">${n}</button>`).join('')}</div><div class="rate-ends small muted"><span>${esc(BT.rateLo)}</span><span>${esc(BT.rateHi)}</span></div><div data-el="ratemsg">${rateMsg()}</div></div>
     <div class="paywall" id="paywall"><h2>${esc(BT.planTitle(typeName(r.primary)))}</h2>${note ? `<p class="err">${esc(note)}</p>` : ''}
     <p class="muted">${esc(BT.planSub(BT.mins[st.mins ?? 1], BT.whenIn[st.when ?? 2]))}</p>
+    <div class="unlock"><b class="unlock-h">🔓 ${esc(BT.insideTitle)}</b><div class="unlock-grid">${BT.inside.map((x, n) => `<div class="unlock-tile${n === BT.inside.length - 1 ? ' wide' : ''}"><i aria-hidden="true">${['💬', '📊', '🎯', '🚀', '🗓️'][n] || '✅'}</i><span>${esc(x)}</span></div>`).join('')}</div></div>
     <div class="price-card no-disc pick-${once ? 'once' : 'sub'}" data-el="pc">
       ${live ? `<div class="timer for-sub" data-el="offer-timer">${esc(BT.offerLeft(mmss(d - Date.now())))}</div>` : `<p class="small muted for-sub">${esc(BT.offerEnded)}</p>`}
       <div class="plans" role="radiogroup">${(ONCE || BETA ? ['sub', 'once'] : ['sub']).map((v) => `<label class="plan-opt"><input type="radio" name="plan" value="${v}"${(v === 'once') === once ? ' checked' : ''}><span class="po-txt"><b>${esc(v === 'once' ? BT.pickOnce : BT.pickSub)}</b><small>${esc(v === 'once' ? BT.pickOnceD : BT.pickSubD(money(PRICE.regular), SUB.periodDays))}</small></span><b class="po-price">${v === 'sub' && live ? `<s class="po-old">${esc(money(PRICE.regular))}</s>` : ''}${esc(money(v === 'sub' ? subFirst : first))}</b></label>`).join('')}</div>
@@ -454,8 +455,6 @@ function resultBeta(note = '') {
     <div class="nl ph-no-capture"><div class="nl-now"><b class="nl-h">${esc(BT.nowTitle)}</b><ul>${BT.now.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>
       <div class="nl-arrow" aria-hidden="true">↓</div>
       <div class="nl-later"><b class="nl-h">✨ ${esc(BT.laterTitle)}</b><ul>${BT.later.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div></div>
-    <div class="unlock"><b class="unlock-h">🔓 ${esc(BT.insideTitle)}</b><div class="unlock-grid">${BT.inside.map((x, n) => `<div class="unlock-tile${n === BT.inside.length - 1 ? ' wide' : ''}"><i aria-hidden="true">${['💬', '📊', '🎯', '🚀', '🗓️'][n] || '✅'}</i><span>${esc(x)}</span></div>`).join('')}</div>
-      <button class="btn" data-act="tocard">${esc(BT.cta2)}</button></div>
     ${on && WHEEL_ON ? wheelHtml() : ''}
     <div class="faq"><b class="pv-title">${esc(BT.faqTitle)}</b>${BT.faq.map(([q, a]) => `<details class="fold"><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</div>
     <button class="btn" data-act="tocard">${esc(BT.cta2)}</button>
