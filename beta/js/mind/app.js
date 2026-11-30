@@ -4,15 +4,15 @@
 // Имя ребёнка никуда не отправляется: оно остаётся в localStorage и подставляется в текст на устройстве.
 // События аналитики идут с префиксом mind_ (воронка теста спорта не смешивается), см. analytics.js.
 
-import { CONFIG } from '../config.js?v=5b7d84d-mx349hs3';
-import { payment, newOrderId, loadPaddle } from '../payment.js?v=5b7d84d-mx349hs3';
-import { track as trackRaw, state as visitor } from '../store.js?v=5b7d84d-mx349hs3';
-import { initConsent, sendLead, screenView } from '../analytics.js?v=5b7d84d-mx349hs3';
-import * as subapi from '../subapi.js?v=5b7d84d-mx349hs3';
-import { UI } from './texts.js?v=5b7d84d-mx349hs3';
-import { score, dailyPlan, dayNumber, streak } from './scoring.js?v=5b7d84d-mx349hs3';
-import { X } from './extra.js?v=5b7d84d-mx349hs3';
-import { B } from './beta.js?v=5b7d84d-mx349hs3';
+import { CONFIG } from '../config.js?v=ba773da-mx34niex';
+import { payment, newOrderId, loadPaddle } from '../payment.js?v=ba773da-mx34niex';
+import { track as trackRaw, state as visitor } from '../store.js?v=ba773da-mx34niex';
+import { initConsent, sendLead, screenView } from '../analytics.js?v=ba773da-mx34niex';
+import * as subapi from '../subapi.js?v=ba773da-mx34niex';
+import { UI } from './texts.js?v=ba773da-mx34niex';
+import { score, dailyPlan, dayNumber, streak } from './scoring.js?v=ba773da-mx34niex';
+import { X } from './extra.js?v=ba773da-mx34niex';
+import { B } from './beta.js?v=ba773da-mx34niex';
 
 const app = document.getElementById('app');
 const params = new URLSearchParams(location.search);
@@ -45,7 +45,7 @@ const LANG = pickLang();
 const T = UI[LANG];
 const XT = X[LANG];
 const BT = B[LANG];
-const loadData = () => (LANG === 'de' ? import('./data-de.js?v=5b7d84d-mx349hs3') : LANG === 'fr' ? import('./data-fr.js?v=5b7d84d-mx349hs3') : LANG === 'ru' ? import('./data-ru.js?v=5b7d84d-mx349hs3') : import('./data-en.js?v=5b7d84d-mx349hs3')).then((m) => m.default);
+const loadData = () => (LANG === 'de' ? import('./data-de.js?v=ba773da-mx34niex') : LANG === 'fr' ? import('./data-fr.js?v=ba773da-mx34niex') : LANG === 'ru' ? import('./data-ru.js?v=ba773da-mx34niex') : import('./data-en.js?v=ba773da-mx34niex')).then((m) => m.default);
 let D = null;
 
 // --- Валюта и цены: en → USD, de и fr → EUR. Проверка: ?cur=USD|EUR ---
@@ -125,7 +125,10 @@ function landing() {
 }
 
 // --- Анкета: возраст, пол, 16 вопросов, 6 утверждений, цель = 25 шагов. Имя ребёнка не спрашиваем. ---
-const steps = () => ['age', 'gender', ...D.questions.map((q) => q.id), ...D.sliders.items.map((s) => 's:' + s.id), 'goal'];
+// Первыми идут вопросы на 4 варианта: 8 вариантов на старте отпугивали (аудит 30.11)
+const QORDER = ['q3', 'q4', 'q1', 'q5', 'q6', 'q2'];
+const qIds = () => { const ids = D.questions.map((q) => q.id), head = QORDER.filter((x) => ids.includes(x)); return [...head, ...ids.filter((x) => !head.includes(x))]; };
+const steps = () => ['age', 'gender', ...qIds(), ...D.sliders.items.map((s) => 's:' + s.id), 'goal'];
 function quiz() {
   const all = steps(), i = Math.min(st.i || 0, all.length - 1), id = all[i];
   const head = `<div class="qhead"><button class="back" data-act="back" aria-label="${esc(T.common.back)}">←</button><div class="progress"><i style="width:${Math.round(((i + 1) / all.length) * 100)}%"></i></div><span class="small muted">${esc(T.quiz.count(i + 1, all.length))}</span></div>`;
