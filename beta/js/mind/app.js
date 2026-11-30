@@ -4,15 +4,15 @@
 // Имя ребёнка никуда не отправляется: оно остаётся в localStorage и подставляется в текст на устройстве.
 // События аналитики идут с префиксом mind_ (воронка теста спорта не смешивается), см. analytics.js.
 
-import { CONFIG } from '../config.js?v=b1af70e-mx36z1ag';
-import { payment, newOrderId, loadPaddle } from '../payment.js?v=b1af70e-mx36z1ag';
-import { track as trackRaw, state as visitor } from '../store.js?v=b1af70e-mx36z1ag';
-import { initConsent, sendLead, screenView } from '../analytics.js?v=b1af70e-mx36z1ag';
-import * as subapi from '../subapi.js?v=b1af70e-mx36z1ag';
-import { UI } from './texts.js?v=b1af70e-mx36z1ag';
-import { score, HIDE, dailyPlan, dayNumber, streak } from './scoring.js?v=b1af70e-mx36z1ag';
-import { X } from './extra.js?v=b1af70e-mx36z1ag';
-import { B } from './beta.js?v=b1af70e-mx36z1ag';
+import { CONFIG } from '../config.js?v=4d722dd-mx37gdj9';
+import { payment, newOrderId, loadPaddle } from '../payment.js?v=4d722dd-mx37gdj9';
+import { track as trackRaw, state as visitor } from '../store.js?v=4d722dd-mx37gdj9';
+import { initConsent, sendLead, screenView } from '../analytics.js?v=4d722dd-mx37gdj9';
+import * as subapi from '../subapi.js?v=4d722dd-mx37gdj9';
+import { UI } from './texts.js?v=4d722dd-mx37gdj9';
+import { score, HIDE, dailyPlan, dayNumber, streak } from './scoring.js?v=4d722dd-mx37gdj9';
+import { X } from './extra.js?v=4d722dd-mx37gdj9';
+import { B } from './beta.js?v=4d722dd-mx37gdj9';
 
 const app = document.getElementById('app');
 const params = new URLSearchParams(location.search);
@@ -45,7 +45,7 @@ const LANG = pickLang();
 const T = UI[LANG];
 const XT = X[LANG];
 const BT = B[LANG];
-const loadData = () => (LANG === 'de' ? import('./data-de.js?v=b1af70e-mx36z1ag') : LANG === 'fr' ? import('./data-fr.js?v=b1af70e-mx36z1ag') : LANG === 'ru' ? import('./data-ru.js?v=b1af70e-mx36z1ag') : import('./data-en.js?v=b1af70e-mx36z1ag')).then((m) => m.default);
+const loadData = () => (LANG === 'de' ? import('./data-de.js?v=4d722dd-mx37gdj9') : LANG === 'fr' ? import('./data-fr.js?v=4d722dd-mx37gdj9') : LANG === 'ru' ? import('./data-ru.js?v=4d722dd-mx37gdj9') : import('./data-en.js?v=4d722dd-mx37gdj9')).then((m) => m.default);
 let D = null;
 
 // --- Валюта и цены: en → USD, de и fr → EUR. Проверка: ?cur=USD|EUR ---
@@ -450,7 +450,7 @@ function resultBeta(note = '') {
     ${legalLinks()}</div>
     <button class="link center" data-act="restore">${esc(P.restore)}</button>
     <button class="link center" data-act="again">${esc(T.result.again)}</button>
-    <div class="sticky-pay" data-el="sticky"><span><b>${esc(XT.stickyLabel)} · ${esc(money(first))}</b>${live ? `<small data-el="sticky-timer">${esc(mmss(d - Date.now()))}</small>` : ''}</span><button class="btn" data-act="toprice">${esc(XT.stickyBtn)}</button></div>`, {
+    <div class="sticky-pay" data-el="sticky"><span><b>${esc(XT.stickyLabel)}</b>${live ? `<small data-el="sticky-timer">${esc(mmss(d - Date.now()))}</small>` : ''}</span><button class="btn" data-act="toprice">${esc(XT.stickyBtn)}</button></div>`, {
     restore: () => restore(),
     tocard: () => { track('cta2_click'); const c = app.querySelector('.price-card'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
     rate: (b) => { set({ rate: Number(b.dataset.n) }); track('rate', { n: Number(b.dataset.n) }); b.parentElement.querySelectorAll('button').forEach((x) => x.classList.toggle('sel', x === b)); const m = app.querySelector('[data-el=ratemsg]'); if (m) m.innerHTML = rateMsg(); },
