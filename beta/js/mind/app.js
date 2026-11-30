@@ -4,15 +4,15 @@
 // Имя ребёнка никуда не отправляется: оно остаётся в localStorage и подставляется в текст на устройстве.
 // События аналитики идут с префиксом mind_ (воронка теста спорта не смешивается), см. analytics.js.
 
-import { CONFIG } from '../config.js?v=43b3d0c-mx3bytky';
-import { payment, newOrderId, loadPaddle } from '../payment.js?v=43b3d0c-mx3bytky';
-import { track as trackRaw, state as visitor } from '../store.js?v=43b3d0c-mx3bytky';
-import { initConsent, sendLead, screenView } from '../analytics.js?v=43b3d0c-mx3bytky';
-import * as subapi from '../subapi.js?v=43b3d0c-mx3bytky';
-import { UI } from './texts.js?v=43b3d0c-mx3bytky';
-import { score, HIDE, dailyPlan, dayNumber, streak } from './scoring.js?v=43b3d0c-mx3bytky';
-import { X } from './extra.js?v=43b3d0c-mx3bytky';
-import { B } from './beta.js?v=43b3d0c-mx3bytky';
+import { CONFIG } from '../config.js?v=5eff8e3-mx3cewxh';
+import { payment, newOrderId, loadPaddle } from '../payment.js?v=5eff8e3-mx3cewxh';
+import { track as trackRaw, state as visitor } from '../store.js?v=5eff8e3-mx3cewxh';
+import { initConsent, sendLead, screenView } from '../analytics.js?v=5eff8e3-mx3cewxh';
+import * as subapi from '../subapi.js?v=5eff8e3-mx3cewxh';
+import { UI } from './texts.js?v=5eff8e3-mx3cewxh';
+import { score, HIDE, dailyPlan, dayNumber, streak } from './scoring.js?v=5eff8e3-mx3cewxh';
+import { X } from './extra.js?v=5eff8e3-mx3cewxh';
+import { B } from './beta.js?v=5eff8e3-mx3cewxh';
 
 const app = document.getElementById('app');
 const params = new URLSearchParams(location.search);
@@ -45,7 +45,7 @@ const LANG = pickLang();
 const T = UI[LANG];
 const XT = X[LANG];
 const BT = B[LANG];
-const loadData = () => (LANG === 'de' ? import('./data-de.js?v=43b3d0c-mx3bytky') : LANG === 'fr' ? import('./data-fr.js?v=43b3d0c-mx3bytky') : LANG === 'ru' ? import('./data-ru.js?v=43b3d0c-mx3bytky') : import('./data-en.js?v=43b3d0c-mx3bytky')).then((m) => m.default);
+const loadData = () => (LANG === 'de' ? import('./data-de.js?v=5eff8e3-mx3cewxh') : LANG === 'fr' ? import('./data-fr.js?v=5eff8e3-mx3cewxh') : LANG === 'ru' ? import('./data-ru.js?v=5eff8e3-mx3cewxh') : import('./data-en.js?v=5eff8e3-mx3cewxh')).then((m) => m.default);
 let D = null;
 
 // --- Валюта и цены: en → USD, de и fr → EUR. Проверка: ?cur=USD|EUR ---
@@ -103,6 +103,7 @@ const cleanUrl = () => { try { history.replaceState(null, '', location.pathname)
 
 // --- Имя и тип ---
 const girl = () => st.intro.gender === 1;
+const GIRL_PIC = { 'q1-mover': 1 }; // картинки анкеты, где виден ребёнок: для девочки свой вариант
 const childName = () => T.child; // имя не спрашиваем: в тексте «Ваш ребёнок»
 const typeName = (k) => (girl() ? D.types[k].nameF : D.types[k].name);
 const shadeTag = (r) => (r.shade ? `<span class="tag">${esc(girl() ? D.shade[r.shade].f : D.shade[r.shade].m)}</span>` : '');
@@ -146,7 +147,7 @@ function quiz() {
   const vis = qq ? qq.options.map((o, k) => k).filter((k) => !(HIDE[id] || []).includes(qq.options[k].scale)) : null; // индексы показанных вариантов в исходном списке
   const em0 = FUNNEL ? (id.startsWith('s:') ? EMOJI.scale : EMOJI[id]) || [] : [];
   const em = vis && em0.length ? vis.map((k) => em0[k]) : em0;
-  const pics = FUNNEL && qq && PIC_Q[id] ? vis.map((k) => `img/mind/quiz/${PIC_Q[id]}-${qq.options[k].scale}.webp`) : null;
+  const pics = FUNNEL && qq && PIC_Q[id] ? vis.map((k) => { const f = `${PIC_Q[id]}-${qq.options[k].scale}`; return `img/mind/quiz/${f}${girl() && GIRL_PIC[f] ? '-girl' : ''}.webp`; }) : null;
   const opts = (list, sel, cls = '') => `<div class="opts ph-no-capture ${cls}${pics ? ' pics' : em.length ? ' emo' : ''}">${list.map((x, n) => `<button class="opt${sel === n ? ' sel' : ''}" data-act="pick" data-n="${n}">${pics ? `<img src="${pics[n]}" alt="" loading="lazy" decoding="async">` : em[n] ? `<i class="em" aria-hidden="true">${em[n]}</i>` : ''}<span>${esc(x)}</span></button>`).join('')}</div>`;
   if (id === 'name') {
     screen(`${head}<h1 class="qtitle">${esc(T.intro.nameQ)}</h1>
@@ -210,16 +211,18 @@ function needWithdrawal() {
 const bar = (k, p, locked = false) => `<div class="mbar${locked ? ' locked' : ''}"><span>${esc(typeName(k))}</span><i><b style="width:${locked ? 30 : Math.max(6, p)}%"></b></i><em>${locked ? '🔒' : ''}</em></div>`;
 // Полный отчёт: у каждой из 8 областей уровень словами (без нулей и процентов) и одна строка о ней; у тихих областей подсказка, как её разбудить
 const level = (r, k) => { const i = r.order.indexOf(k), p = r.percent[k]; return i === 0 ? 0 : p >= 45 || i === 1 ? 1 : p >= 20 ? 2 : 3; };
-const area = (r, k) => { const lv = level(r, k); return `<div class="area lv${lv}"><div class="area-head"><b><img class="area-art" src="img/mind/types/${k}.webp" alt="" loading="lazy" decoding="async">${esc(typeName(k))}</b><span class="lv-chip">${esc(XT.levels[lv])}</span></div><i class="area-bar"><b style="width:${Math.max(12, r.percent[k])}%"></b></i><p>${esc(D.types[k].tagline)}.</p>${lv >= 2 ? `<p class="wake small"><b>💡 ${esc(XT.wakeLabel)}</b><br>${esc(XT.wake[k])}</p>` : ''}</div>`; }; // 30.11: каждая шкала отдельной карточкой, совет отдельным блоком (раньше сплошной текст)
+const area = (r, k) => { const lv = level(r, k); return `<div class="area lv${lv}"><div class="area-head"><b><img class="area-art" src="${typeImg(k)}" alt="" loading="lazy" decoding="async">${esc(typeName(k))}</b><span class="lv-chip">${esc(XT.levels[lv])}</span></div><i class="area-bar"><b style="width:${Math.max(12, r.percent[k])}%"></b></i><p>${esc(D.types[k].tagline)}.</p>${lv >= 2 ? `<p class="wake small"><b>💡 ${esc(XT.wakeLabel)}</b><br>${esc(XT.wake[k])}</p>` : ''}</div>`; }; // 30.11: каждая шкала отдельной карточкой, совет отдельным блоком (раньше сплошной текст)
 // Заметки о характере: только по шкалам, где ответ заметно выше или ниже середины
 const temperNotes = () => Object.keys(XT.temper).map((k) => { const v = Number(st.sliders[k]); return v >= 4 ? XT.temper[k].hi : v >= 1 && v <= 2 ? XT.temper[k].lo : ''; }).filter(Boolean);
 const cap = (x) => x.charAt(0).toUpperCase() + x.slice(1);
 const actList = (text) => `<ul class="points">${text.split(/,\s+/).map((a) => `<li>${esc(cap(a.trim()))}</li>`).join('')}</ul>`;
 // Две верхние шкалы разделяет не больше одного ответа: показываем их как равные, а не «главную» и «вторую»
 const blend = (r) => !!(r.points && r.points[r.primary] - r.points[r.secondary] <= 2);
+// Иллюстрация типа по полу ребёнка из анкеты (0 мальчик, 1 девочка)
+const typeImg = (k) => `img/mind/types/${k}-${st.intro && st.intro.gender === 1 ? 'girl' : 'boy'}.webp`;
 function typeCard(r) {
   // 30.11: у каждого типа своя иллюстрация (Arcads, стиль картинок анкеты)
-  return `<div class="strong mind-type has-art ph-no-capture"><div class="type-art"><img src="img/mind/types/${r.primary}.webp" alt="" width="800" height="447" decoding="async"></div><span class="ic" aria-hidden="true">${ICON[r.primary]}</span><small>${esc(T.result.kicker(''))}</small><b>${esc(typeName(r.primary))}</b><span>${esc(D.types[r.primary].tagline)}</span>${shadeTag(r)}</div>
+  return `<div class="strong mind-type has-art ph-no-capture"><div class="type-art"><img src="${typeImg(r.primary)}" alt="" width="800" height="447" decoding="async"></div><span class="ic" aria-hidden="true">${ICON[r.primary]}</span><small>${esc(T.result.kicker(''))}</small><b>${esc(typeName(r.primary))}</b><span>${esc(D.types[r.primary].tagline)}</span>${shadeTag(r)}</div>
     <p class="second ph-no-capture"><span class="muted">${esc(blend(r) ? T.result.blend : T.result.second)}${LANG === 'fr' ? '\u00a0' : ''}:</span> <b>${esc(typeName(r.secondary))}</b></p>`;
 }
 
