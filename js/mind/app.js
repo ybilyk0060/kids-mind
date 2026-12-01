@@ -4,15 +4,15 @@
 // Имя ребёнка никуда не отправляется: оно остаётся в localStorage и подставляется в текст на устройстве.
 // События аналитики идут с префиксом mind_ (воронка теста спорта не смешивается), см. analytics.js.
 
-import { CONFIG } from '../config.js?v=8e31eef-mx3cn8al';
-import { payment, newOrderId, loadPaddle } from '../payment.js?v=8e31eef-mx3cn8al';
-import { track as trackRaw, state as visitor } from '../store.js?v=8e31eef-mx3cn8al';
-import { initConsent, sendLead, screenView } from '../analytics.js?v=8e31eef-mx3cn8al';
-import * as subapi from '../subapi.js?v=8e31eef-mx3cn8al';
-import { UI } from './texts.js?v=8e31eef-mx3cn8al';
-import { score, HIDE, dailyPlan, dayNumber, streak } from './scoring.js?v=8e31eef-mx3cn8al';
-import { X } from './extra.js?v=8e31eef-mx3cn8al';
-import { B } from './beta.js?v=8e31eef-mx3cn8al';
+import { CONFIG } from '../config.js?v=e72c57b-mx4idzq1';
+import { payment, newOrderId, loadPaddle } from '../payment.js?v=e72c57b-mx4idzq1';
+import { track as trackRaw, state as visitor } from '../store.js?v=e72c57b-mx4idzq1';
+import { initConsent, sendLead, screenView } from '../analytics.js?v=e72c57b-mx4idzq1';
+import * as subapi from '../subapi.js?v=e72c57b-mx4idzq1';
+import { UI } from './texts.js?v=e72c57b-mx4idzq1';
+import { score, HIDE, dailyPlan, dayNumber, streak } from './scoring.js?v=e72c57b-mx4idzq1';
+import { X } from './extra.js?v=e72c57b-mx4idzq1';
+import { B } from './beta.js?v=e72c57b-mx4idzq1';
 
 const app = document.getElementById('app');
 const params = new URLSearchParams(location.search);
@@ -45,7 +45,7 @@ const LANG = pickLang();
 const T = UI[LANG];
 const XT = X[LANG];
 const BT = B[LANG];
-const loadData = () => (LANG === 'de' ? import('./data-de.js?v=8e31eef-mx3cn8al') : LANG === 'fr' ? import('./data-fr.js?v=8e31eef-mx3cn8al') : LANG === 'ru' ? import('./data-ru.js?v=8e31eef-mx3cn8al') : import('./data-en.js?v=8e31eef-mx3cn8al')).then((m) => m.default);
+const loadData = () => (LANG === 'de' ? import('./data-de.js?v=e72c57b-mx4idzq1') : LANG === 'fr' ? import('./data-fr.js?v=e72c57b-mx4idzq1') : LANG === 'ru' ? import('./data-ru.js?v=e72c57b-mx4idzq1') : import('./data-en.js?v=e72c57b-mx4idzq1')).then((m) => m.default);
 let D = null;
 
 // --- Валюта и цены: en → USD, de и fr → EUR. Проверка: ?cur=USD|EUR ---
@@ -599,7 +599,7 @@ function report() {
   screen(`<span class="badge">${esc(R.badge)}</span><div class="ph-no-capture rep-body">${typeCard(r)}
     <p class="lead">${esc(fill(x.about))}</p>
     ${XT.goalBox[st.goal] ? `<p class="box goal-box">${esc(XT.goalBox[st.goal])}</p>` : ''}
-    <div class="box daily-cta"><b>${esc(R.daily)}</b><span class="small muted">${esc(R.dailyLead)}</span><button class="btn" data-act="daily">${esc(R.dailyCta)}</button></div>
+    ${isOnce() ? '' : `<div class="box daily-cta"><b>${esc(R.daily)}</b><span class="small muted">${esc(R.dailyLead)}</span><button class="btn" data-act="daily">${esc(R.dailyCta)}</button></div>`}
     ${sec(R.scales, `<div class="areas">${r.order.map((k) => area(r, k)).join('')}</div>`)}
     ${sec(R.hooks, `<p>${esc(x.hooks)}</p>`)}
     ${sec(R.strengths, `<ul class="points">${x.strengths.map((s) => `<li>${esc(s)}</li>`).join('')}</ul>`)}
@@ -607,7 +607,7 @@ function report() {
     ${sec(R.say, `<div class="says">${((x.sayAge || {})[age] || x.say).map((s) => `<p>${esc(s)}</p>`).join('')}</div>`)}
     ${sec(R.acts(age), `${actList(x.ages[age])}${x2 ? `<p class="small muted">${esc(XT.alsoFrom(typeName(r.secondary)))}</p>${actList(x2.ages[age])}` : ''}`)}
     ${sec(XT.temperTitle, (() => { const n = temperNotes(); return n.length ? `<ul class="points">${n.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : `<p>${esc(XT.temperNone)}</p>`; })())}
-    ${sec(R.plan, weekPlan(((x.planAge || {})[age] || x.plan)))}
+    ${isOnce() ? '' : sec(R.plan, weekPlan(((x.planAge || {})[age] || x.plan)))}
     ${x2 ? fold(`${ICON[r.secondary]} ${typeName(r.secondary)}`, `<p>${esc(fill(x2.about))}</p><ul class="points">${x2.strengths.map((s) => `<li>${esc(s)}</li>`).join('')}</ul>`) : ''}</div>
     <div class="box duo-cta"><b>${esc(R.duo)}</b><span class="small muted">${esc(R.duoLead)}</span><a class="btn line" href="duo.html">${esc(R.duoCta)}</a></div>
     ${CONFIG.appAccess === 'soon' ? `<p class="box small">${esc(R.appsSoon)}</p>` : ''}
@@ -644,7 +644,8 @@ function weekPlan(focus) {
 
 // --- Задание дня ---
 function daily(showDay = 0, quiet = false) {
-  if (!subActive() || !st.result) return route();
+  if (isOnce() && subActive() && st.result) { set({ step: 'report' }); return report(); }
+  if (!subActive() || !st.result) return route(); // 01.12: разовая покупка = только отчёт, без плана и заданий дня
   set({ step: 'daily' });
   // Отметки «сделано» относятся к одной подписке: у новой подписки отсчёт дней начинается заново
   if (Math.abs((st.doneFor || 0) - st.sub.startedAt) > DAY) set({ done: st.doneFor ? {} : st.done, doneFor: st.sub.startedAt });
