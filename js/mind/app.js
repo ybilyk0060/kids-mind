@@ -4,16 +4,16 @@
 // Имя ребёнка никуда не отправляется: оно остаётся в localStorage и подставляется в текст на устройстве.
 // События аналитики идут с префиксом mind_ (воронка теста спорта не смешивается), см. analytics.js.
 
-import { CONFIG } from '../config.js?v=1b51b99-mx5w7c4r';
-import { payment, newOrderId, loadPaddle } from '../payment.js?v=1b51b99-mx5w7c4r';
-import { track as trackRaw, state as visitor } from '../store.js?v=1b51b99-mx5w7c4r';
-import { initConsent, sendLead, screenView } from '../analytics.js?v=1b51b99-mx5w7c4r';
-import * as subapi from '../subapi.js?v=1b51b99-mx5w7c4r';
-import { UI } from './texts.js?v=1b51b99-mx5w7c4r';
-import { score, HIDE, dailyPlan, dayNumber, streak } from './scoring.js?v=1b51b99-mx5w7c4r';
-import { X } from './extra.js?v=1b51b99-mx5w7c4r';
-import { B } from './beta.js?v=1b51b99-mx5w7c4r';
-import { plansHtml, bindPlans, planById, pickId, remindLine, paddleIds } from '../plans.js?v=1b51b99-mx5w7c4r';
+import { CONFIG } from '../config.js?v=d4378c3-mx65og2d';
+import { payment, newOrderId, loadPaddle } from '../payment.js?v=d4378c3-mx65og2d';
+import { track as trackRaw, state as visitor } from '../store.js?v=d4378c3-mx65og2d';
+import { initConsent, sendLead, screenView } from '../analytics.js?v=d4378c3-mx65og2d';
+import * as subapi from '../subapi.js?v=d4378c3-mx65og2d';
+import { UI } from './texts.js?v=d4378c3-mx65og2d';
+import { score, HIDE, dailyPlan, dayNumber, streak } from './scoring.js?v=d4378c3-mx65og2d';
+import { X } from './extra.js?v=d4378c3-mx65og2d';
+import { B } from './beta.js?v=d4378c3-mx65og2d';
+import { plansHtml, bindPlans, planById, pickId, remindLine, paddleIds } from '../plans.js?v=d4378c3-mx65og2d';
 
 const app = document.getElementById('app');
 const params = new URLSearchParams(location.search);
@@ -46,7 +46,7 @@ const LANG = pickLang();
 const T = UI[LANG];
 const XT = X[LANG];
 const BT = B[LANG];
-const loadData = () => (LANG === 'de' ? import('./data-de.js?v=1b51b99-mx5w7c4r') : LANG === 'fr' ? import('./data-fr.js?v=1b51b99-mx5w7c4r') : LANG === 'ru' ? import('./data-ru.js?v=1b51b99-mx5w7c4r') : import('./data-en.js?v=1b51b99-mx5w7c4r')).then((m) => m.default);
+const loadData = () => (LANG === 'de' ? import('./data-de.js?v=d4378c3-mx65og2d') : LANG === 'fr' ? import('./data-fr.js?v=d4378c3-mx65og2d') : LANG === 'ru' ? import('./data-ru.js?v=d4378c3-mx65og2d') : import('./data-en.js?v=d4378c3-mx65og2d')).then((m) => m.default);
 let D = null;
 
 // --- Валюта и цены: en → USD, de и fr → EUR. Проверка: ?cur=USD|EUR ---
@@ -230,6 +230,14 @@ function typeCard(r) {
     <p class="second ph-no-capture"><span class="muted">${esc(blend(r) ? T.result.blend : T.result.second)}${LANG === 'fr' ? '\u00a0' : ''}:</span> <b>${esc(typeName(r.secondary))}</b></p>`;
 }
 
+// 2.12 решение Юрия: тип мышления за оплатой. До оплаты: размытая картинка, скрытое название, две сильные стороны из отчёта,
+// третья строка под замком. Название типа, описание, профессии и план открываются в платном отчёте.
+function teaseCard(r, xr) {
+  return `<div class="strong mind-type has-art tease"><div class="type-art"><img src="${typeImg(r.primary)}" alt="" width="800" height="447" decoding="async"></div><span class="ic" aria-hidden="true">🔒</span><small>${esc(T.result.kicker(''))}</small><b class="hid" aria-hidden="true">••••••••••</b><span>${esc(BT.teaseLine)}</span></div>
+    <h2 class="sec-title">${esc(BT.seeTitle)}</h2>
+    <ul class="points checks-list tease-list ph-no-capture">${xr.strengths.slice(0, 2).map((x) => `<li><span>${esc(x)}</span></li>`).join('')}<li class="locked-li"><span>${esc(BT.teaseLocked)}</span></li></ul>
+    <p class="muted">${esc(BT.teaseMore)}</p>`;
+}
 // --- Бесплатный результат и оплата ---
 function result_(note = '') {
   const r = st.result;
@@ -326,7 +334,8 @@ function info(n, go) {
   let r0 = null;
   if (n === 2) { try { r0 = score(st.answers, st.sliders); } catch { r0 = null; } }
   const two = n === 2 && r0 && r0.primary;
-  screen(`<div class="info-scr"><div class="info-ic" aria-hidden="true">${two ? ICON[r0.primary] : '🧩'}</div><h1 class="qtitle">${esc(two ? BT.info2.t(typeName(r0.primary)) : BT.info1.t)}</h1>${two ? `<p class="lead">${esc(D.types[r0.primary].tagline)}.</p>` : ''}<p class="muted">${esc(two ? BT.info2.p : BT.info1.p)}</p></div><div class="grow"></div><button class="btn" data-act="go">${esc(BT.next)}</button>`, { go });
+  // 2.12: тип до оплаты не называем, здесь только намёк
+  screen(`<div class="info-scr"><div class="info-ic" aria-hidden="true">${two ? '✨' : '🧩'}</div><h1 class="qtitle">${esc(two ? BT.info2.t : BT.info1.t)}</h1><p class="muted">${esc(two ? BT.info2.p : BT.info1.p)}</p></div><div class="grow"></div><button class="btn" data-act="go">${esc(BT.next)}</button>`, { go });
 }
 // После анкеты: что беспокоит → сбор плана с двумя вопросами → email по желанию → результат
 function pre() {
@@ -458,12 +467,9 @@ function resultBeta(note = '') {
       <p class="guarantee small">🛡️ ${esc(BT.guarantee)}</p>
       <p class="trust small center">🔒 ${esc(P.trust.split(' · ').slice(1).join(' · '))}</p></div>`;
   const rateMsg = () => (st.rate ? `<p class="small rate-msg">${esc(st.rate >= 4 ? BT.rateHigh : BT.rateLow)}</p>` : '');
-  screen(`${typeCard(r)}
-    <p class="lead ph-no-capture">${esc(fill(xr.about))}</p>
-    <h2 class="sec-title">${esc(T.result.top)}</h2>
-    <div class="mbars ph-no-capture">${r.order.slice(0, 3).map((k) => bar(k, r.percent[k])).join('')}</div>
+  screen(`${teaseCard(r, xr)}
     <div class="rate" data-el="rate"><b>${esc(BT.rateQ)}</b><div class="rate-row">${[1, 2, 3, 4, 5].map((n) => `<button class="${st.rate === n ? 'sel' : ''}" data-act="rate" data-n="${n}">${n}</button>`).join('')}</div><div class="rate-ends small muted"><span>${esc(BT.rateLo)}</span><span>${esc(BT.rateHi)}</span></div><div data-el="ratemsg">${rateMsg()}</div></div>
-    <div class="paywall" id="paywall"><h2>${esc(BT.planTitle(typeName(r.primary)))}</h2>${note ? `<p class="err">${esc(note)}</p>` : ''}
+    <div class="paywall" id="paywall"><h2>${esc(BT.planTitle)}</h2>${note ? `<p class="err">${esc(note)}</p>` : ''}
     <p class="muted">${esc(BT.planSub(BT.mins[st.mins ?? 1], BT.whenIn[st.when ?? 2]))}</p>
     <div class="unlock"><b class="unlock-h">🔓 ${esc(BT.insideTitle)}</b><div class="unlock-grid">${BT.inside.map((x, n) => `<div class="unlock-tile${n === BT.inside.length - 1 ? ' wide' : ''}"><i aria-hidden="true">${['💬', '📊', '🎯', '🚀', '🗓️'][n] || '✅'}</i><span>${esc(x)}</span></div>`).join('')}</div></div>
     ${card ? `<div class="day1 ph-no-capture"><span class="tag">${esc(BT.day1)}</span><b>${esc(card.art)} ${esc(card.title)}</b><p>${esc(card.task[ageR] || '')}</p><p class="small muted">${esc(card.why || '')}</p><p class="small center muted">🔒 ${esc(BT.dayLocked)}</p></div>` : ''}
